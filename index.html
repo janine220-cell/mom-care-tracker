@@ -451,9 +451,12 @@
         </div>
 
         <div>
-          <label class="font-semibold text-espresso-700">雲端同步 API 網址 (Google Apps Script /exec)</label>
+          <div class="flex justify-between items-center">
+            <label class="font-semibold text-espresso-700">雲端同步 API 網址 (Google Apps Script /exec)</label>
+            <button type="button" onclick="resetDefaultApiUrl()" class="text-[11px] text-rosewarm-600 underline">恢復預設</button>
+          </div>
           <input type="text" id="cfgApiUrl" placeholder="貼上部署後的 https://script.google.com/macros/s/.../exec" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2 text-[11px] bg-oat-50 text-espresso-700" />
-          <p class="text-[10px] text-espresso-600 mt-1">留空時會自動以本機暫存運作，填妥後即可雙向同步至 Google 試算表。</p>
+          <p class="text-[10px] text-espresso-600 mt-1">已內建您的專屬試算表同步網址，開啟即可跨裝置自動同步。</p>
         </div>
       </div>
 
@@ -467,8 +470,8 @@
   <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-espresso-800 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg max-w-[90vw] text-center"></div>
 
   <script>
-    // 部署好 mom-Code.gs 後，可將 /exec 網址寫入此處並推送上線
-    const DEFAULT_API_URL = "";
+    // 已綁定《媽媽產後照護紀錄》Google Apps Script 雙向同步端點
+    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbzQkrc8uDjj4Za4wx_aLcThOGjmeG5W0wN5EboFkkyIkkOF_7UnvOKui120rb5Hh_D9Uw/exec";
     const REQUEST_TIMEOUT_MS = 8000;
 
     const DEFAULT_SUPPLEMENTS = ["卵磷脂", "鈣", "鐵 / 綜合維他命", "魚油 / DHA", "膠原蛋白"];
@@ -1460,13 +1463,18 @@
       document.getElementById("settingsModal").classList.add("hidden");
     }
 
+    function resetDefaultApiUrl() {
+      document.getElementById("cfgApiUrl").value = DEFAULT_API_URL;
+      showToast("已帶入預設雲端 API 網址，請按「儲存設定」");
+    }
+
     function saveSettings() {
       appState.targetWeight = document.getElementById("cfgTargetWeight").value.trim();
       appState.waterGoal = parseInt(document.getElementById("cfgWaterGoal").value || "2500", 10) || 2500;
       const supRaw = document.getElementById("cfgSupplements").value.trim();
       const parsedSups = supRaw.split(/[,，、]/).map(s => s.trim()).filter(Boolean);
       appState.supplementsCatalog = parsedSups.length ? parsedSups : [...DEFAULT_SUPPLEMENTS];
-      appState.apiUrl = document.getElementById("cfgApiUrl").value.trim();
+      appState.apiUrl = document.getElementById("cfgApiUrl").value.trim() || DEFAULT_API_URL;
 
       localStorage.setItem("mom_target_weight", appState.targetWeight);
       localStorage.setItem("mom_water_goal", String(appState.waterGoal));
