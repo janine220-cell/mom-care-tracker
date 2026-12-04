@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>媽媽產後照護小幫手</title>
+  <title>Janine 產後照護小幫手</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script>
@@ -85,7 +85,7 @@
     <div class="flex items-center justify-between">
       <div>
         <div class="flex items-center gap-2">
-          <h1 class="text-lg font-bold text-espresso-800 tracking-tight">媽媽產後照護小幫手</h1>
+          <h1 class="text-lg font-bold text-espresso-800 tracking-tight">Janine 產後照護小幫手</h1>
           <span class="text-[11px] bg-rosewarm-100 text-rosewarm-700 px-2 py-0.5 rounded-full font-semibold">溫柔修復</span>
         </div>
         <div class="flex items-center gap-1.5 mt-1 text-xs">
@@ -499,7 +499,7 @@
   <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-espresso-800 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg max-w-[90vw] text-center"></div>
 
   <script>
-    // 已綁定《媽媽產後照護紀錄》Google Apps Script 雙向同步端點
+    // 已綁定《Janine 產後照護紀錄》Google Apps Script 雙向同步端點
     const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbzQkrc8uDjj4Za4wx_aLcThOGjmeG5W0wN5EboFkkyIkkOF_7UnvOKui120rb5Hh_D9Uw/exec";
     const REQUEST_TIMEOUT_MS = 8000;
 
@@ -1588,7 +1588,7 @@
       ].slice(0, 12);
 
       const summary = [
-        `【媽媽產後近 ${days} 日照護與恢復數據摘要】`,
+        `【Janine 產後近 ${days} 日照護與恢復數據摘要】`,
         `1. 身材與體態：${bodyLine}`,
         `2. 睡眠與作息：共記錄 ${sleepVals.length} 天，平均每日睡眠 ${avgSleep} 小時` + (sleepQualities.length ? `（品質：${sleepQualities.slice(0, 7).join("、")}）` : ""),
         `3. 身體與情緒恢復：腰背/骨盆痠痛平均 ${avgPain}/5 分（最高 ${maxPain} 分）；情緒疲勞感平均 ${avgMood}/5 分`,

@@ -1,4 +1,4 @@
-# 媽媽產後照護小幫手
+# Janine 產後照護小幫手
 
 暖杏奶茶 × 柔霧玫瑰質感的單手友善產後自我照護 Web App，搭配 Google Apps Script + Google Sheets 實現免費跨裝置雲端同步。
 
