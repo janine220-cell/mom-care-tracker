@@ -139,45 +139,70 @@
     <section id="view-body" class="space-y-4">
       <!-- 體態變化趨勢摘要卡 -->
       <div class="bg-white rounded-2xl p-4 shadow-xs border border-oat-200 space-y-3">
-        <div class="flex items-center justify-between">
+        <div class="flex items-start justify-between gap-2">
           <div>
             <h2 class="text-sm font-bold text-espresso-800">📈 體態變化趨勢摘要</h2>
-            <p id="bodyTrendSubtitle" class="text-[11px] text-espresso-600 mt-0.5">開始記錄後將自動計算趨勢與目標進度</p>
+            <p id="bodyTrendSubtitle" class="text-[11px] text-espresso-600 mt-0.5">身高 162.9 cm・目標 55 kg・哺乳期建議每週減 0.25–0.7 kg</p>
           </div>
-          <span id="bodyDeltaBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-oat-100 text-espresso-700 font-semibold">--</span>
+          <span id="bodyDeltaBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-oat-100 text-espresso-700 font-semibold shrink-0">--</span>
         </div>
 
         <div class="grid grid-cols-4 gap-2 text-center">
           <div class="bg-oat-50 rounded-xl p-2 border border-oat-100">
-            <div class="text-[10px] text-espresso-600">體重</div>
+            <div class="text-[10px] text-espresso-600">最新體重</div>
             <div id="statLatestWeight" class="text-sm font-bold text-espresso-800 mt-0.5">--</div>
             <div class="text-[10px] text-espresso-600">kg</div>
           </div>
           <div class="bg-oat-50 rounded-xl p-2 border border-oat-100">
-            <div class="text-[10px] text-espresso-600">體脂率</div>
-            <div id="statLatestFat" class="text-sm font-bold text-espresso-800 mt-0.5">--</div>
-            <div class="text-[10px] text-espresso-600">%</div>
+            <div class="text-[10px] text-espresso-600">近7日平均</div>
+            <div id="stat7dAvgWeight" class="text-sm font-bold text-rosewarm-700 mt-0.5">--</div>
+            <div class="text-[10px] text-espresso-600">kg</div>
           </div>
           <div class="bg-oat-50 rounded-xl p-2 border border-oat-100">
-            <div class="text-[10px] text-espresso-600">腰圍</div>
-            <div id="statLatestWaist" class="text-sm font-bold text-espresso-800 mt-0.5">--</div>
-            <div class="text-[10px] text-espresso-600">cm</div>
+            <div class="text-[10px] text-espresso-600">每週變化</div>
+            <div id="statWeeklyRate" class="text-sm font-bold text-sage-700 mt-0.5">--</div>
+            <div class="text-[10px] text-espresso-600">kg/週</div>
           </div>
           <div class="bg-oat-50 rounded-xl p-2 border border-oat-100">
-            <div class="text-[10px] text-espresso-600">臀圍</div>
-            <div id="statLatestHip" class="text-sm font-bold text-espresso-800 mt-0.5">--</div>
-            <div class="text-[10px] text-espresso-600">cm</div>
+            <div class="text-[10px] text-espresso-600">目前 BMI</div>
+            <div id="statBmi" class="text-sm font-bold text-espresso-800 mt-0.5">--</div>
+            <div id="statDistGoal" class="text-[10px] text-rosewarm-500">距目標 --</div>
           </div>
         </div>
 
-        <!-- 輕量 SVG 體重曲線 -->
+        <!-- 哺乳期減重節奏評估 -->
+        <div id="postpartumRateBanner" class="hidden rounded-xl px-3 py-2 text-xs flex items-center gap-2 border"></div>
+
+        <!-- 體脂與圍度快覽 -->
+        <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+          <div class="bg-oat-50/70 rounded-lg py-1.5 px-2 border border-oat-100">
+            <span class="text-espresso-600">體脂</span>
+            <strong id="statLatestFat" class="ml-1 text-espresso-800">--</strong><span class="text-espresso-600">%</span>
+          </div>
+          <div class="bg-oat-50/70 rounded-lg py-1.5 px-2 border border-oat-100">
+            <span class="text-espresso-600">腰圍</span>
+            <strong id="statLatestWaist" class="ml-1 text-espresso-800">--</strong><span class="text-espresso-600">cm</span>
+          </div>
+          <div class="bg-oat-50/70 rounded-lg py-1.5 px-2 border border-oat-100">
+            <span class="text-espresso-600">臀圍</span>
+            <strong id="statLatestHip" class="ml-1 text-espresso-800">--</strong><span class="text-espresso-600">cm</span>
+          </div>
+        </div>
+
+        <!-- 輕量 SVG 體重曲線（含目標線） -->
         <div id="weightSparklineWrap" class="hidden pt-1">
           <div class="flex justify-between items-center text-[10px] text-espresso-600 mb-1">
-            <span>近期體重走勢</span>
+            <span>體重走勢（虛線為目標體重）</span>
             <span id="sparklineRangeText"></span>
           </div>
-          <div id="weightSparkline" class="w-full h-24 bg-rosewarm-50/50 rounded-xl border border-rosewarm-100 p-2"></div>
+          <div id="weightSparkline" class="w-full h-28 bg-rosewarm-50/50 rounded-xl border border-rosewarm-100 p-2"></div>
         </div>
+
+        <!-- 每週平均折疊表 -->
+        <details id="weeklyAvgDetails" class="hidden pt-1 border-t border-oat-100">
+          <summary class="text-xs font-bold text-rosewarm-700 cursor-pointer py-1 select-none">📅 查看每週平均體重變化</summary>
+          <div id="weeklyAvgTable" class="mt-2 overflow-x-auto"></div>
+        </details>
       </div>
 
       <!-- 體態輸入表單 -->
@@ -434,14 +459,18 @@
       </div>
 
       <div class="space-y-3.5 text-xs">
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-3 gap-2">
           <div>
-            <label class="font-semibold text-espresso-700">目標體重 (kg，選填)</label>
-            <input type="number" step="0.1" id="cfgTargetWeight" placeholder="如 52.0" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2 text-sm bg-oat-50" />
+            <label class="font-semibold text-espresso-700">身高 (cm)</label>
+            <input type="number" step="0.1" id="cfgHeightCm" value="162.9" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2 text-sm bg-oat-50" />
           </div>
           <div>
-            <label class="font-semibold text-espresso-700">每日飲水目標 (ml)</label>
-            <input type="number" step="100" id="cfgWaterGoal" value="2500" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2 text-sm bg-oat-50" />
+            <label class="font-semibold text-espresso-700">目標體重 (kg)</label>
+            <input type="number" step="0.1" id="cfgTargetWeight" placeholder="如 55.0" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2 text-sm bg-oat-50" />
+          </div>
+          <div>
+            <label class="font-semibold text-espresso-700">飲水目標 (ml)</label>
+            <input type="number" step="100" id="cfgWaterGoal" value="2500" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2 text-sm bg-oat-50" />
           </div>
         </div>
 
@@ -500,9 +529,13 @@
       return list.length ? list : [...DEFAULT_SUPPLEMENTS];
     }
 
+    const DEFAULT_HEIGHT_CM = 162.9;
+    const DEFAULT_TARGET_WEIGHT = "55.0";
+
     let appState = {
       apiUrl: (localStorage.getItem("mom_api_url") || DEFAULT_API_URL).trim(),
-      targetWeight: localStorage.getItem("mom_target_weight") || "",
+      heightCm: parseFloat(localStorage.getItem("mom_height_cm") || String(DEFAULT_HEIGHT_CM)) || DEFAULT_HEIGHT_CM,
+      targetWeight: localStorage.getItem("mom_target_weight") || DEFAULT_TARGET_WEIGHT,
       waterGoal: parseInt(localStorage.getItem("mom_water_goal") || "2500", 10) || 2500,
       supplementsCatalog: loadSupplementList(),
       sleepQuality: "普通",
@@ -973,6 +1006,70 @@
       }
     }
 
+    function getSundayWeekKey(dateStr) {
+      const d = parseDateSafe(dateStr + " 00:00");
+      if (!d) return "";
+      const sun = new Date(d.getTime() - d.getDay() * 86400000);
+      return getLocalDateTimeString(sun).slice(0, 10);
+    }
+
+    function computeBodyAnalytics(weightRecs) {
+      if (!weightRecs.length) return null;
+      const latestW = parseFloat(weightRecs[0]["體重(kg)"]);
+      const latestDate = parseDateSafe(weightRecs[0]["時間"]) || new Date();
+      const cutoff7 = new Date(latestDate.getTime() - 6 * 86400000);
+      const recent7 = weightRecs.filter(r => (parseDateSafe(r["時間"]) || latestDate) >= cutoff7);
+      const avg7 = recent7.reduce((s, r) => s + parseFloat(r["體重(kg)"]), 0) / (recent7.length || 1);
+
+      const hM = (appState.heightCm || DEFAULT_HEIGHT_CM) / 100;
+      const bmi = hM > 0 ? +(latestW / (hM * hM)).toFixed(1) : null;
+
+      // 每週平均（以週日起分組）
+      const weekMap = {};
+      weightRecs.forEach(r => {
+        const dStr = normalizeTimeStr(r["時間"]).slice(0, 10);
+        const wk = getSundayWeekKey(dStr);
+        if (!wk) return;
+        if (!weekMap[wk]) weekMap[wk] = [];
+        weekMap[wk].push(parseFloat(r["體重(kg)"]));
+      });
+      const weekKeys = Object.keys(weekMap).sort().reverse();
+      const weeks = weekKeys.map((wk, idx) => {
+        const vals = weekMap[wk];
+        const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+        const prevAvg = idx + 1 < weekKeys.length
+          ? weekMap[weekKeys[idx + 1]].reduce((a, b) => a + b, 0) / weekMap[weekKeys[idx + 1]].length
+          : null;
+        return {
+          weekStart: wk,
+          days: vals.length,
+          avg: +avg.toFixed(1),
+          diff: prevAvg !== null ? +(avg - prevAvg).toFixed(2) : null
+        };
+      });
+
+      // 每週變化速率（整體線性趨勢 / 週，至少涵蓋 7 天時更有代表性）
+      let weeklyRate = null;
+      if (weightRecs.length >= 2) {
+        const oldestDate = parseDateSafe(weightRecs[weightRecs.length - 1]["時間"]);
+        const spanDays = oldestDate ? (latestDate - oldestDate) / 86400000 : 0;
+        if (spanDays >= 5) {
+          // 比較近 7 日平均 vs 最早 7 日平均
+          const earliestEnd = new Date(oldestDate.getTime() + 6 * 86400000);
+          const earlyRecs = weightRecs.filter(r => (parseDateSafe(r["時間"]) || oldestDate) <= earliestEnd);
+          const earlyAvg = earlyRecs.reduce((s, r) => s + parseFloat(r["體重(kg)"]), 0) / (earlyRecs.length || 1);
+          const midLatest = recent7.reduce((s, r) => s + (parseDateSafe(r["時間"])?.getTime() || 0), 0) / (recent7.length || 1);
+          const midEarly = earlyRecs.reduce((s, r) => s + (parseDateSafe(r["時間"])?.getTime() || 0), 0) / (earlyRecs.length || 1);
+          const effWeeks = (midLatest - midEarly) / (7 * 86400000);
+          if (effWeeks > 0.3) {
+            weeklyRate = +((avg7 - earlyAvg) / effWeeks).toFixed(2);
+          }
+        }
+      }
+
+      return { latestW, avg7: +avg7.toFixed(1), bmi, weeklyRate, weeks };
+    }
+
     function renderBodyTrend() {
       const bodies = getSortedBodyRecords();
       const weightRecs = bodies.filter(r => r["體重(kg)"] !== "" && r["體重(kg)"] != null);
@@ -980,37 +1077,94 @@
       const waistRec = bodies.find(r => r["腰圍(cm)"] !== "" && r["腰圍(cm)"] != null);
       const hipRec = bodies.find(r => r["臀圍(cm)"] !== "" && r["臀圍(cm)"] != null);
 
-      document.getElementById("statLatestWeight").innerText = weightRecs.length ? parseFloat(weightRecs[0]["體重(kg)"]).toFixed(1) : "--";
+      const targetNum = parseFloat(appState.targetWeight);
+      const hasTarget = !isNaN(targetNum) && targetNum > 0;
+      const analytics = computeBodyAnalytics(weightRecs);
+
+      document.getElementById("statLatestWeight").innerText = analytics ? analytics.latestW.toFixed(1) : "--";
+      document.getElementById("stat7dAvgWeight").innerText = analytics ? analytics.avg7.toFixed(1) : "--";
+      document.getElementById("statWeeklyRate").innerText = (analytics && analytics.weeklyRate !== null)
+        ? `${analytics.weeklyRate > 0 ? "+" : ""}${analytics.weeklyRate.toFixed(2)}`
+        : "--";
+      document.getElementById("statBmi").innerText = (analytics && analytics.bmi !== null) ? analytics.bmi.toFixed(1) : "--";
+      document.getElementById("statDistGoal").innerText = (analytics && hasTarget)
+        ? (analytics.latestW <= targetNum ? "已達目標 🎉" : `距目標 ${(analytics.latestW - targetNum).toFixed(1)}kg`)
+        : "未設目標";
+
       document.getElementById("statLatestFat").innerText = fatRec ? parseFloat(fatRec["體脂率(%)"]).toFixed(1) : "--";
       document.getElementById("statLatestWaist").innerText = waistRec ? parseFloat(waistRec["腰圍(cm)"]).toFixed(1) : "--";
       document.getElementById("statLatestHip").innerText = hipRec ? parseFloat(hipRec["臀圍(cm)"]).toFixed(1) : "--";
 
       const badge = document.getElementById("bodyDeltaBadge");
       const subtitle = document.getElementById("bodyTrendSubtitle");
+      const banner = document.getElementById("postpartumRateBanner");
 
+      const profilePrefix = `身高 ${appState.heightCm} cm・目標 ${hasTarget ? targetNum.toFixed(0) + " kg" : "未設定"}`;
       if (weightRecs.length >= 2) {
         const latest = parseFloat(weightRecs[0]["體重(kg)"]);
-        const prev = parseFloat(weightRecs[1]["體重(kg)"]);
         const oldest = parseFloat(weightRecs[weightRecs.length - 1]["體重(kg)"]);
-        const deltaPrev = +(latest - prev).toFixed(1);
         const deltaAll = +(latest - oldest).toFixed(1);
-        const signPrev = deltaPrev > 0 ? `+${deltaPrev}` : `${deltaPrev}`;
         const signAll = deltaAll > 0 ? `+${deltaAll}` : `${deltaAll}`;
-
-        badge.innerText = `較上次 ${signPrev} kg`;
-        badge.className = `text-[11px] px-2.5 py-1 rounded-full font-semibold ${deltaPrev <= 0 ? "bg-sage-50 text-sage-700" : "bg-rosewarm-100 text-rosewarm-700"}`;
-        subtitle.innerText = `累計變化 ${signAll} kg（共 ${weightRecs.length} 次體重紀錄）`;
-      } else if (weightRecs.length === 1) {
-        badge.innerText = "首筆基準";
-        badge.className = "text-[11px] px-2.5 py-1 rounded-full bg-oat-100 text-espresso-700 font-semibold";
-        subtitle.innerText = `已建立第一筆體重基準 ${parseFloat(weightRecs[0]["體重(kg)"]).toFixed(1)} kg`;
+        badge.innerText = `累計 ${signAll} kg`;
+        badge.className = `text-[11px] px-2.5 py-1 rounded-full font-semibold shrink-0 ${deltaAll <= 0 ? "bg-sage-50 text-sage-700" : "bg-rosewarm-100 text-rosewarm-700"}`;
+        subtitle.innerText = `${profilePrefix}・共 ${weightRecs.length} 次紀錄`;
       } else {
-        badge.innerText = "--";
-        badge.className = "text-[11px] px-2.5 py-1 rounded-full bg-oat-100 text-espresso-700 font-semibold";
-        subtitle.innerText = "開始記錄後將自動計算趨勢與目標進度";
+        badge.innerText = weightRecs.length === 1 ? "首筆基準" : "--";
+        badge.className = "text-[11px] px-2.5 py-1 rounded-full bg-oat-100 text-espresso-700 font-semibold shrink-0";
+        subtitle.innerText = `${profilePrefix}・哺乳期建議每週減 0.25–0.7 kg`;
       }
 
-      // SVG 走勢圖（近 10 筆，由舊到新）
+      if (analytics && analytics.weeklyRate !== null) {
+        const r = analytics.weeklyRate;
+        banner.classList.remove("hidden");
+        if (r <= -0.25 && r >= -0.7) {
+          banner.className = "rounded-xl px-3 py-2 text-xs flex items-center gap-2 border bg-sage-50 border-sage-100 text-sage-700";
+          banner.innerHTML = `<span class="px-2 py-0.5 rounded-full bg-white border border-sage-100 font-bold shrink-0">在建議範圍內</span><span>每週約 <strong>${r.toFixed(2)} kg</strong>，落在哺乳期 0.25–0.7 kg 的健康減重速度！</span>`;
+        } else if (r < -0.7) {
+          banner.className = "rounded-xl px-3 py-2 text-xs flex items-center gap-2 border bg-milk-50 border-milk-100 text-milk-700";
+          banner.innerHTML = `<span class="px-2 py-0.5 rounded-full bg-white border border-milk-100 font-bold shrink-0">減重偏快</span><span>每週約 <strong>${r.toFixed(2)} kg</strong>，記得補充足夠蛋白質與水分保護泌乳喔。</span>`;
+        } else {
+          banner.className = "rounded-xl px-3 py-2 text-xs flex items-center gap-2 border bg-oat-50 border-oat-200 text-espresso-700";
+          banner.innerHTML = `<span class="px-2 py-0.5 rounded-full bg-white border border-oat-200 font-bold shrink-0">溫和緩降</span><span>每週約 <strong>${r > 0 ? "+" : ""}${r.toFixed(2)} kg</strong>，產後修復與睡眠同樣重要，慢慢來就好。</span>`;
+        }
+      } else {
+        banner.classList.add("hidden");
+      }
+
+      // 每週平均表格
+      const weekDetails = document.getElementById("weeklyAvgDetails");
+      const weekTable = document.getElementById("weeklyAvgTable");
+      if (analytics && analytics.weeks.length > 0) {
+        weekDetails.classList.remove("hidden");
+        weekTable.innerHTML = `
+          <table class="w-full text-[11px] text-left border-collapse">
+            <thead>
+              <tr class="border-b border-oat-200 text-espresso-600">
+                <th class="py-1.5 font-semibold">週（週日起）</th>
+                <th class="py-1.5 font-semibold text-right">天數</th>
+                <th class="py-1.5 font-semibold text-right">平均 kg</th>
+                <th class="py-1.5 font-semibold text-right">比上週</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${analytics.weeks.map(w => `
+                <tr class="border-b border-oat-100 last:border-0">
+                  <td class="py-1.5 text-espresso-700">${escapeHtml(w.weekStart.slice(5))}</td>
+                  <td class="py-1.5 text-right text-espresso-600">${w.days}</td>
+                  <td class="py-1.5 text-right font-bold text-espresso-800">${w.avg.toFixed(1)}</td>
+                  <td class="py-1.5 text-right font-semibold ${w.diff === null ? "text-espresso-600" : w.diff <= 0 ? "text-sage-700" : "text-rosewarm-600"}">
+                    ${w.diff === null ? "—" : `${w.diff > 0 ? "+" : ""}${w.diff.toFixed(2)}`}
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      } else {
+        weekDetails.classList.add("hidden");
+      }
+
+      // SVG 走勢圖（近 25 筆，由舊到新，含目標體重虛線）
       const sparkWrap = document.getElementById("weightSparklineWrap");
       const sparkEl = document.getElementById("weightSparkline");
       if (weightRecs.length < 2) {
@@ -1019,40 +1173,47 @@
       }
 
       sparkWrap.classList.remove("hidden");
-      const pts = weightRecs.slice(0, 10).reverse().map(r => ({
+      const pts = weightRecs.slice(0, 25).reverse().map(r => ({
         w: parseFloat(r["體重(kg)"]),
         label: normalizeTimeStr(r["時間"]).slice(5, 10)
       }));
-      const minW = Math.min(...pts.map(p => p.w));
-      const maxW = Math.max(...pts.map(p => p.w));
-      const pad = Math.max(0.4, (maxW - minW) * 0.25);
+      const allVals = pts.map(p => p.w);
+      if (hasTarget) allVals.push(targetNum);
+      const minW = Math.min(...allVals);
+      const maxW = Math.max(...allVals);
+      const pad = Math.max(0.5, (maxW - minW) * 0.16);
       const yMin = minW - pad;
       const yMax = maxW + pad;
-      document.getElementById("sparklineRangeText").innerText = `${minW.toFixed(1)} ~ ${maxW.toFixed(1)} kg`;
+      document.getElementById("sparklineRangeText").innerText = `${pts[0].label}～${pts[pts.length - 1].label} (${Math.min(...pts.map(p => p.w)).toFixed(1)}~${Math.max(...pts.map(p => p.w)).toFixed(1)} kg)`;
 
       const width = 320;
-      const height = 74;
+      const height = 92;
+      const toY = val => +(height - 16 - ((val - yMin) / (yMax - yMin || 1)) * (height - 28)).toFixed(1);
       const coords = pts.map((p, idx) => {
         const x = pts.length === 1 ? width / 2 : 16 + (idx * (width - 32)) / (pts.length - 1);
-        const y = height - 16 - ((p.w - yMin) / (yMax - yMin || 1)) * (height - 28);
-        return { x: +x.toFixed(1), y: +y.toFixed(1), w: p.w, label: p.label };
+        return { x: +x.toFixed(1), y: toY(p.w), w: p.w, label: p.label };
       });
       const linePath = coords.map((c, i) => `${i === 0 ? "M" : "L"} ${c.x} ${c.y}`).join(" ");
       const areaPath = `${linePath} L ${coords[coords.length - 1].x} ${height - 6} L ${coords[0].x} ${height - 6} Z`;
+      const targetLineSvg = hasTarget ? `
+        <line x1="12" y1="${toY(targetNum)}" x2="${width - 12}" y2="${toY(targetNum)}" stroke="#508269" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.85"></line>
+        <text x="${width - 14}" y="${toY(targetNum) - 3}" text-anchor="end" font-size="8.5" fill="#3D6953" font-weight="600">目標 ${targetNum.toFixed(0)}kg</text>
+      ` : "";
 
       sparkEl.innerHTML = `
         <svg viewBox="0 0 ${width} ${height}" class="w-full h-full overflow-visible">
           <defs>
             <linearGradient id="roseGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#B86B77" stop-opacity="0.28"/>
+              <stop offset="0%" stop-color="#B86B77" stop-opacity="0.26"/>
               <stop offset="100%" stop-color="#B86B77" stop-opacity="0.02"/>
             </linearGradient>
           </defs>
+          ${targetLineSvg}
           <path d="${areaPath}" fill="url(#roseGrad)"></path>
-          <path d="${linePath}" fill="none" stroke="#B86B77" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="${linePath}" fill="none" stroke="#B86B77" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
           ${coords.map((c, idx) => `
-            <circle cx="${c.x}" cy="${c.y}" r="${idx === coords.length - 1 ? 4 : 3}" fill="#FFFFFF" stroke="#9E5360" stroke-width="2"></circle>
-            ${(idx === 0 || idx === coords.length - 1) ? `<text x="${c.x}" y="${c.y - 7}" text-anchor="middle" font-size="9" fill="#82404C" font-weight="600">${c.w.toFixed(1)}</text>` : ""}
+            <circle cx="${c.x}" cy="${c.y}" r="${idx === coords.length - 1 ? 3.8 : 2.2}" fill="#FFFFFF" stroke="#9E5360" stroke-width="1.6"></circle>
+            ${(idx === 0 || idx === coords.length - 1) ? `<text x="${c.x}" y="${c.y - 6}" text-anchor="middle" font-size="9" fill="#82404C" font-weight="600">${c.w.toFixed(1)}</text>` : ""}
           `).join("")}
         </svg>
       `;
@@ -1367,20 +1528,32 @@
       const bodies = getSortedBodyRecords().filter(r => (parseDateSafe(r["時間"]) || new Date()) >= cutoff);
       const recs = getSortedRecoveryRecords().filter(r => (parseDateSafe(r["時間"]) || new Date()) >= cutoff);
 
-      // 1. 體態趨勢
+      // 1. 體態趨勢（含身高、BMI、近 7 日平均、每週變化與臀圍進度）
+      const allBodies = getSortedBodyRecords();
+      const allWeightRecs = allBodies.filter(r => r["體重(kg)"] !== "" && r["體重(kg)"] != null);
+      const analytics = computeBodyAnalytics(allWeightRecs);
       const weightRecs = bodies.filter(r => r["體重(kg)"] !== "" && r["體重(kg)"] != null);
+      const hipRecsAll = allBodies.filter(r => r["臀圍(cm)"] !== "" && r["臀圍(cm)"] != null);
+
       let bodyLine = "尚無紀錄";
       if (weightRecs.length > 0) {
         const latest = weightRecs[0];
         const earliest = weightRecs[weightRecs.length - 1];
         const diff = +(parseFloat(latest["體重(kg)"]) - parseFloat(earliest["體重(kg)"])).toFixed(1);
-        const diffStr = weightRecs.length > 1 ? `（期間變化 ${diff > 0 ? "+" : ""}${diff} kg）` : "";
-        const targetStr = appState.targetWeight ? `，目標體重 ${appState.targetWeight} kg` : "";
+        const diffStr = weightRecs.length > 1 ? `（近 ${days} 日變化 ${diff > 0 ? "+" : ""}${diff} kg）` : "";
+        const targetStr = appState.targetWeight ? `，目標 ${appState.targetWeight} kg` : "";
         const extra = [];
+        if (analytics && analytics.bmi) extra.push(`BMI ${analytics.bmi.toFixed(1)}`);
+        if (analytics && analytics.avg7) extra.push(`近7日均重 ${analytics.avg7.toFixed(1)} kg`);
+        if (analytics && analytics.weeklyRate !== null) extra.push(`每週約 ${analytics.weeklyRate > 0 ? "+" : ""}${analytics.weeklyRate.toFixed(2)} kg`);
         if (latest["體脂率(%)"]) extra.push(`體脂 ${latest["體脂率(%)"]}%`);
         if (latest["腰圍(cm)"]) extra.push(`腰圍 ${latest["腰圍(cm)"]} cm`);
-        if (latest["臀圍(cm)"]) extra.push(`臀圍 ${latest["臀圍(cm)"]} cm`);
-        bodyLine = `最新體重 ${latest["體重(kg)"]} kg${diffStr}${targetStr}` + (extra.length ? `；${extra.join("、")}` : "");
+        if (hipRecsAll.length >= 2) {
+          extra.push(`臀圍 ${hipRecsAll[hipRecsAll.length - 1]["臀圍(cm)"]}→${hipRecsAll[0]["臀圍(cm)"]} cm`);
+        } else if (hipRecsAll.length === 1) {
+          extra.push(`臀圍 ${hipRecsAll[0]["臀圍(cm)"]} cm`);
+        }
+        bodyLine = `身高 ${appState.heightCm} cm，最新體重 ${latest["體重(kg)"]} kg${diffStr}${targetStr}` + (extra.length ? `；${extra.join("、")}` : "");
       }
 
       // 2. 睡眠與恢復
@@ -1452,6 +1625,7 @@
 
     // ==================== 設定視窗 ====================
     function openSettings() {
+      document.getElementById("cfgHeightCm").value = appState.heightCm;
       document.getElementById("cfgTargetWeight").value = appState.targetWeight;
       document.getElementById("cfgWaterGoal").value = appState.waterGoal;
       document.getElementById("cfgSupplements").value = appState.supplementsCatalog.join("、");
@@ -1469,13 +1643,15 @@
     }
 
     function saveSettings() {
-      appState.targetWeight = document.getElementById("cfgTargetWeight").value.trim();
+      appState.heightCm = parseFloat(document.getElementById("cfgHeightCm").value || String(DEFAULT_HEIGHT_CM)) || DEFAULT_HEIGHT_CM;
+      appState.targetWeight = document.getElementById("cfgTargetWeight").value.trim() || DEFAULT_TARGET_WEIGHT;
       appState.waterGoal = parseInt(document.getElementById("cfgWaterGoal").value || "2500", 10) || 2500;
       const supRaw = document.getElementById("cfgSupplements").value.trim();
       const parsedSups = supRaw.split(/[,，、]/).map(s => s.trim()).filter(Boolean);
       appState.supplementsCatalog = parsedSups.length ? parsedSups : [...DEFAULT_SUPPLEMENTS];
       appState.apiUrl = document.getElementById("cfgApiUrl").value.trim() || DEFAULT_API_URL;
 
+      localStorage.setItem("mom_height_cm", String(appState.heightCm));
       localStorage.setItem("mom_target_weight", appState.targetWeight);
       localStorage.setItem("mom_water_goal", String(appState.waterGoal));
       localStorage.setItem("mom_supplements", appState.supplementsCatalog.join(","));
