@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>媽媽產後照護小幫手</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            oat: {
+              50: '#FBF7F4',
+              100: '#F5ECE5',
+              200: '#EADAD0',
+              300: '#DBC3B5'
+            },
+            rosewarm: {
+              50: '#FDF4F5',
+              100: '#F8E3E7',
+              200: '#EFC6CE',
+              400: '#CE8793',
+              500: '#B86B77',
+              600: '#9E5360',
+              700: '#82404C'
+            },
+            milk: {
+              50: '#FAF2EB',
+              100: '#F2E1D1',
+              500: '#C48B5E',
+              700: '#8F5F3B'
+            },
+            sage: {
+              50: '#F0F6F2',
+              100: '#DCECE2',
+              600: '#508269',
+              700: '#3D6953'
+            },
+            espresso: {
+              600: '#6D5A5A',
+              700: '#524040',
+              800: '#3B2C2C'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #FBF7F4;
+      color: #3B2C2C;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tab-active {
+      color: #9E5360;
+      border-bottom: 3px solid #B86B77;
+      font-weight: 700;
+    }
+    .btn-press:active {
+      transform: scale(0.96);
+    }
+    .chip-active {
+      background-color: #FDF4F5;
+      border-color: #B86B77;
+      color: #82404C;
+      font-weight: 700;
+    }
+    .chip-idle {
+      background-color: #FFFFFF;
+      border-color: #EADAD0;
+      color: #6D5A5A;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body class="pb-24 max-w-md mx-auto min-h-screen shadow-sm bg-oat-50">
+
+  <!-- 頂部狀態列 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-oat-200 px-4 py-3">
+    <div class="flex items-center justify-between">
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-lg font-bold text-espresso-800 tracking-tight">媽媽產後照護小幫手</h1>
+          <span class="text-[11px] bg-rosewarm-100 text-rosewarm-700 px-2 py-0.5 rounded-full font-semibold">溫柔修復</span>
+        </div>
+        <div class="flex items-center gap-1.5 mt-1 text-xs">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="syncStatusText" class="text-espresso-600">初始化中...</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="syncFromCloud(true)" title="立即同步" class="p-2 rounded-full bg-rosewarm-50 text-rosewarm-600 hover:bg-rosewarm-100 btn-press">
+          <i data-lucide="refresh-cw" id="syncIcon" class="w-4 h-4"></i>
+        </button>
+        <button type="button" onclick="openSettings()" title="個人化設定" class="p-2 rounded-full bg-oat-100 text-espresso-700 hover:bg-oat-200 btn-press">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- 今日核心摘要看板 -->
+    <div class="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-oat-100 text-center">
+      <div class="bg-rosewarm-50 rounded-xl p-2 border border-rosewarm-100/70">
+        <div class="text-[11px] text-espresso-600">最新體重</div>
+        <div id="dashWeight" class="text-sm font-bold text-rosewarm-700 mt-0.5">-- kg</div>
+        <div id="dashWeightGoal" class="text-[10px] text-rosewarm-500 mt-0.5 truncate">尚未設定目標</div>
+      </div>
+      <div class="bg-sage-50 rounded-xl p-2 border border-sage-100">
+        <div class="text-[11px] text-espresso-600">今日飲水</div>
+        <div id="dashWater" class="text-sm font-bold text-sage-700 mt-0.5">0 ml</div>
+        <div class="w-full h-1.5 bg-sage-100 rounded-full mt-1 overflow-hidden">
+          <div id="dashWaterBar" class="h-full bg-sage-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+      <div class="bg-milk-50 rounded-xl p-2 border border-milk-100">
+        <div class="text-[11px] text-espresso-600">今日恢復</div>
+        <div id="dashRecovery" class="text-sm font-bold text-milk-700 mt-0.5">尚無紀錄</div>
+        <div id="dashRecoverySub" class="text-[10px] text-milk-500 mt-0.5 truncate">溫柔照顧自己</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 導覽頁籤 -->
+  <nav class="sticky top-[134px] z-20 bg-white border-b border-oat-200 grid grid-cols-3 text-xs text-espresso-600">
+    <button type="button" onclick="switchTab('body')" id="tab-body" class="py-3 text-center tab-active">🌸 身材與體態</button>
+    <button type="button" onclick="switchTab('recovery')" id="tab-recovery" class="py-3 text-center">🫧 恢復與作息</button>
+    <button type="button" onclick="switchTab('history')" id="tab-history" class="py-3 text-center">📋 歷程與摘要</button>
+  </nav>
+
+  <!-- 主內容區 -->
+  <main class="p-4 space-y-4">
+
+    <!-- ==================== 1. 身材與體態追蹤 ==================== -->
+    <section id="view-body" class="space-y-4">
+      <!-- 體態變化趨勢摘要卡 -->
+      <div class="bg-white rounded-2xl p-4 shadow-xs border border-oat-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-espresso-800">📈 體態變化趨勢摘要</h2>
+            <p id="bodyTrendSubtitle" class="text-[11px] text-espresso-600 mt-0.5">開始記錄後將自動計算趨勢與目標進度</p>
+          </div>
+          <span id="bodyDeltaBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-oat-100 text-espresso-700 font-semibold">--</span>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2 text-center">
+          <div class="bg-oat-50 rounded-xl p-2 border border-oat-100">
+            <div class="text-[10px] text-espresso-600">體重</div>
+            <div id="statLatestWeight" class="text-sm font-bold text-espresso-800 mt-0.5">--</div>
+            <div class="text-[10px] text-espresso-600">kg</div>
+          </div>
+          <div class="bg-oat-50 rounded-xl p-2 border border-oat-100">
+            <div class="text-[10px] text-espresso-600">體脂率</div>
+            <div id="statLatestFat" class="text-sm font-bold text-espresso-800 mt-0.5">--</div>
+            <div class="text-[10px] text-espresso-600">%</div>
+          </div>
+          <div class="bg-oat-50 rounded-xl p-2 border border-oat-100">
+            <div class="text-[10px] text-espresso-600">腰圍</div>
+            <div id="statLatestWaist" class="text-sm font-bold text-espresso-800 mt-0.5">--</div>
+            <div class="text-[10px] text-espresso-600">cm</div>
+          </div>
+          <div class="bg-oat-50 rounded-xl p-2 border border-oat-100">
+            <div class="text-[10px] text-espresso-600">臀圍</div>
+            <div id="statLatestHip" class="text-sm font-bold text-espresso-800 mt-0.5">--</div>
+            <div class="text-[10px] text-espresso-600">cm</div>
+          </div>
+        </div>
+
+        <!-- 輕量 SVG 體重曲線 -->
+        <div id="weightSparklineWrap" class="hidden pt-1">
+          <div class="flex justify-between items-center text-[10px] text-espresso-600 mb-1">
+            <span>近期體重走勢</span>
+            <span id="sparklineRangeText"></span>
+          </div>
+          <div id="weightSparkline" class="w-full h-24 bg-rosewarm-50/50 rounded-xl border border-rosewarm-100 p-2"></div>
+        </div>
+      </div>
+
+      <!-- 體態輸入表單 -->
+      <div class="bg-white rounded-2xl p-4 shadow-xs border border-oat-200 space-y-4">
+        <div class="space-y-2">
+          <div class="flex justify-between items-center">
+            <label class="text-xs font-bold text-espresso-700">體重 (kg)</label>
+            <span class="text-[11px] text-espresso-600">單手快速微調</span>
+          </div>
+          <div class="flex items-center justify-between bg-rosewarm-50/70 rounded-2xl p-3 border border-rosewarm-100">
+            <div class="flex gap-1.5">
+              <button type="button" onclick="adjustNumber('bodyWeight', -0.5, 1)" class="w-11 h-11 rounded-xl bg-white border border-oat-200 text-espresso-700 font-bold text-xs shadow-2xs btn-press">-0.5</button>
+              <button type="button" onclick="adjustNumber('bodyWeight', -0.1, 1)" class="w-11 h-11 rounded-xl bg-white border border-oat-200 text-espresso-700 font-bold text-xs shadow-2xs btn-press">-0.1</button>
+            </div>
+            <div class="text-center">
+              <input type="number" step="0.1" id="bodyWeight" placeholder="55.0" class="w-20 text-center text-2xl font-bold text-rosewarm-700 bg-transparent focus:outline-none" />
+              <span class="text-xs text-espresso-600 font-medium">kg</span>
+            </div>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="adjustNumber('bodyWeight', 0.1, 1)" class="w-11 h-11 rounded-xl bg-white border border-oat-200 text-rosewarm-600 font-bold text-xs shadow-2xs btn-press">+0.1</button>
+              <button type="button" onclick="adjustNumber('bodyWeight', 0.5, 1)" class="w-11 h-11 rounded-xl bg-white border border-oat-200 text-rosewarm-600 font-bold text-xs shadow-2xs btn-press">+0.5</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="text-xs font-semibold text-espresso-700">體脂率 (%)</label>
+            <input type="number" step="0.1" id="bodyFat" placeholder="如 28.5" class="mt-1 w-full rounded-xl border border-oat-200 bg-oat-50/60 px-2.5 py-2.5 text-sm text-center focus:outline-none focus:border-rosewarm-400" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-espresso-700">腰圍 (cm)</label>
+            <input type="number" step="0.1" id="bodyWaist" placeholder="如 74.0" class="mt-1 w-full rounded-xl border border-oat-200 bg-oat-50/60 px-2.5 py-2.5 text-sm text-center focus:outline-none focus:border-rosewarm-400" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-espresso-700">臀圍 (cm)</label>
+            <input type="number" step="0.1" id="bodyHip" placeholder="如 94.0" class="mt-1 w-full rounded-xl border border-oat-200 bg-oat-50/60 px-2.5 py-2.5 text-sm text-center focus:outline-none focus:border-rosewarm-400" />
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="text-xs font-semibold text-espresso-700">紀錄時間</label>
+            <input type="datetime-local" id="bodyTime" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2 text-sm bg-oat-50" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-espresso-700">備註（選填）</label>
+            <input type="text" id="bodyNote" placeholder="如：晨起空腹測量、昨晚吃較鹹微水腫..." class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2.5 text-sm" />
+          </div>
+        </div>
+
+        <button type="button" onclick="submitBodyRecord()" class="w-full py-3.5 rounded-xl bg-rosewarm-500 hover:bg-rosewarm-600 text-white font-bold text-base shadow-md shadow-rosewarm-200/70 btn-press">
+          儲存身材與體態紀錄
+        </button>
+      </div>
+
+      <!-- 最近 3 筆體態預覽 -->
+      <div class="bg-white rounded-2xl p-3.5 shadow-2xs border border-oat-200 space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-bold text-espresso-700">最近 3 筆體態紀錄</span>
+          <button type="button" onclick="switchTab('history')" class="text-[11px] text-rosewarm-600 font-medium">查看全部或修改 →</button>
+        </div>
+        <div id="miniBodyList" class="space-y-1.5 text-xs text-espresso-600"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 身體恢復與作息 ==================== -->
+    <section id="view-recovery" class="hidden space-y-4">
+      <!-- 單手飲水快捷打卡卡 -->
+      <div class="bg-white rounded-2xl p-4 shadow-xs border border-sage-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-espresso-800">💧 今日飲水快捷打卡</h2>
+            <p class="text-[11px] text-espresso-600 mt-0.5">點擊一次即累加今日飲水（預設目標 <span id="waterGoalLabel">2500</span> ml）</p>
+          </div>
+          <span id="waterCardTotal" class="text-sm font-bold text-sage-700 bg-sage-50 px-2.5 py-1 rounded-full border border-sage-100">0 ml</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="quickAddWater(250)" class="py-2.5 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-700 border border-sage-100 font-bold text-sm btn-press">+250 ml</button>
+          <button type="button" onclick="quickAddWater(350)" class="py-2.5 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-700 border border-sage-100 font-bold text-sm btn-press">+350 ml</button>
+          <button type="button" onclick="quickAddWater(500)" class="py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white font-bold text-sm shadow-xs btn-press">+500 ml</button>
+        </div>
+      </div>
+
+      <!-- 每日身體恢復與作息表單 -->
+      <div class="bg-white rounded-2xl p-4 shadow-xs border border-oat-200 space-y-4">
+        <!-- 睡眠時數與品質 -->
+        <div class="space-y-2.5">
+          <div class="flex justify-between items-center">
+            <label class="text-xs font-bold text-espresso-700">🌙 每日睡眠時數與品質</label>
+            <span class="text-[11px] text-espresso-600">可含日間補眠</span>
+          </div>
+          <div class="flex items-center justify-between bg-oat-50 rounded-2xl p-2.5 border border-oat-200">
+            <button type="button" onclick="adjustNumber('sleepHours', -0.5, 1)" class="w-11 h-10 rounded-xl bg-white border border-oat-200 text-espresso-700 font-bold text-xs btn-press">-0.5</button>
+            <div class="text-center">
+              <input type="number" step="0.5" min="0" max="24" id="sleepHours" value="6.5" class="w-16 text-center text-2xl font-bold text-espresso-800 bg-transparent focus:outline-none" />
+              <span class="text-xs text-espresso-600 font-medium">小時</span>
+            </div>
+            <button type="button" onclick="adjustNumber('sleepHours', 0.5, 1)" class="w-11 h-10 rounded-xl bg-white border border-oat-200 text-rosewarm-600 font-bold text-xs btn-press">+0.5</button>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5" id="sleepQualityGroup">
+            <button type="button" onclick="setSleepQuality('熟睡充飽')" data-val="熟睡充飽" class="py-2 rounded-xl border text-xs chip-idle btn-press">熟睡充飽</button>
+            <button type="button" onclick="setSleepQuality('普通')" data-val="普通" class="py-2 rounded-xl border-2 text-xs chip-active btn-press">普通</button>
+            <button type="button" onclick="setSleepQuality('淺眠易醒')" data-val="淺眠易醒" class="py-2 rounded-xl border text-xs chip-idle btn-press">淺眠易醒</button>
+            <button type="button" onclick="setSleepQuality('嚴重不足')" data-val="嚴重不足" class="py-2 rounded-xl border text-xs chip-idle btn-press">嚴重不足</button>
+          </div>
+        </div>
+
+        <!-- 腰背 / 骨盆痠痛程度 (1-5) -->
+        <div class="pt-3 border-t border-oat-100 space-y-2">
+          <div class="flex justify-between items-center">
+            <label class="text-xs font-bold text-espresso-700">🦴 腰背 / 骨盆痠痛程度（1–5 分）</label>
+            <span id="painDescLabel" class="text-[11px] font-semibold text-rosewarm-600">2 分・輕微痠感</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5" id="painScoreGroup">
+            <button type="button" onclick="setPainScore(1)" data-val="1" class="py-2.5 rounded-xl border text-xs chip-idle btn-press">1<div class="text-[9px] font-normal">無感</div></button>
+            <button type="button" onclick="setPainScore(2)" data-val="2" class="py-2.5 rounded-xl border-2 text-xs chip-active btn-press">2<div class="text-[9px] font-normal">輕微</div></button>
+            <button type="button" onclick="setPainScore(3)" data-val="3" class="py-2.5 rounded-xl border text-xs chip-idle btn-press">3<div class="text-[9px] font-normal">明顯</div></button>
+            <button type="button" onclick="setPainScore(4)" data-val="4" class="py-2.5 rounded-xl border text-xs chip-idle btn-press">4<div class="text-[9px] font-normal">頗痠</div></button>
+            <button type="button" onclick="setPainScore(5)" data-val="5" class="py-2.5 rounded-xl border text-xs chip-idle btn-press">5<div class="text-[9px] font-normal">劇烈</div></button>
+          </div>
+        </div>
+
+        <!-- 情緒與疲勞感自評 (1-5) -->
+        <div class="pt-3 border-t border-oat-100 space-y-2">
+          <div class="flex justify-between items-center">
+            <label class="text-xs font-bold text-espresso-700">☁️ 情緒與疲勞感自評（1–5 分）</label>
+            <span id="moodDescLabel" class="text-[11px] font-semibold text-milk-700">2 分・平穩放鬆</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5" id="moodScoreGroup">
+            <button type="button" onclick="setMoodScore(1)" data-val="1" class="py-2.5 rounded-xl border text-xs chip-idle btn-press">1<div class="text-[9px] font-normal">有精神</div></button>
+            <button type="button" onclick="setMoodScore(2)" data-val="2" class="py-2.5 rounded-xl border-2 text-xs chip-active btn-press">2<div class="text-[9px] font-normal">平穩</div></button>
+            <button type="button" onclick="setMoodScore(3)" data-val="3" class="py-2.5 rounded-xl border text-xs chip-idle btn-press">3<div class="text-[9px] font-normal">微累</div></button>
+            <button type="button" onclick="setMoodScore(4)" data-val="4" class="py-2.5 rounded-xl border text-xs chip-idle btn-press">4<div class="text-[9px] font-normal">疲憊</div></button>
+            <button type="button" onclick="setMoodScore(5)" data-val="5" class="py-2.5 rounded-xl border text-xs chip-idle btn-press">5<div class="text-[9px] font-normal">耗竭</div></button>
+          </div>
+        </div>
+
+        <!-- 產後運動 / 凱格爾打卡 -->
+        <div class="pt-3 border-t border-oat-100 space-y-2">
+          <div class="flex justify-between items-center">
+            <label class="text-xs font-bold text-espresso-700">🧘‍♀️ 產後運動 / 凱格爾打卡（可複選）</label>
+            <span class="text-[11px] text-espresso-600">完成就點一下</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="exerciseChipGroup"></div>
+        </div>
+
+        <!-- 每日補品一鍵勾選 -->
+        <div class="pt-3 border-t border-oat-100 space-y-2">
+          <div class="flex justify-between items-center">
+            <label class="text-xs font-bold text-espresso-700">💊 每日補品紀錄（可複選）</label>
+            <button type="button" onclick="openSettings()" class="text-[11px] text-rosewarm-600 underline">自訂清單</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="supplementChipGroup"></div>
+          <input type="text" id="extraSupplement" placeholder="其他補品或中藥調理（選填，如：黑豆水、滴雞精）" class="w-full rounded-xl border border-oat-200 px-3 py-2 text-xs bg-oat-50/50" />
+        </div>
+
+        <!-- 附帶飲水 + 時間 + 身體狀況備忘 -->
+        <div class="pt-3 border-t border-oat-100 space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs font-semibold text-espresso-700">此次同步計入飲水 (ml)</label>
+              <input type="number" step="50" min="0" id="recoveryWater" value="0" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2 text-sm bg-oat-50" />
+            </div>
+            <div>
+              <label class="text-xs font-semibold text-espresso-700">紀錄時間</label>
+              <input type="datetime-local" id="recoveryTime" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2 text-xs bg-oat-50" />
+            </div>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-espresso-700">身體狀況備忘（選填）</label>
+            <textarea id="recoveryNote" rows="2" placeholder="記錄今天身體的感受（如：抱轉轉久了右肩偏緊、洗完熱水澡舒服很多...）" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2 text-sm resize-none"></textarea>
+          </div>
+        </div>
+
+        <button type="button" onclick="submitRecoveryRecord()" class="w-full py-3.5 rounded-xl bg-rosewarm-500 hover:bg-rosewarm-600 text-white font-bold text-base shadow-md shadow-rosewarm-200/70 btn-press">
+          儲存恢復與作息紀錄
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 歷程與顧問摘要 ==================== -->
+    <section id="view-history" class="hidden space-y-4">
+      <div class="bg-gradient-to-br from-rosewarm-500 to-milk-700 rounded-2xl p-4 text-white shadow-md space-y-3">
+        <div>
+          <h2 class="font-bold text-base">💌 顧問討論摘要（一鍵貼給 Gemini）</h2>
+          <p class="text-xs text-rosewarm-50/90 mt-0.5">自動整理體態曲線、睡眠品質、腰背痠痛、情緒疲勞、運動與飲水補品紀錄</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="copyMomReport(7)" class="py-2.5 px-3 rounded-xl bg-white text-rosewarm-700 font-bold text-xs shadow-sm btn-press">
+            複製近 7 日摘要
+          </button>
+          <button type="button" onclick="copyMomReport(30)" class="py-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/35 font-bold text-xs btn-press">
+            複製近 30 日摘要
+          </button>
+        </div>
+      </div>
+
+      <!-- 歷程篩選列 -->
+      <div class="bg-white p-3.5 rounded-2xl border border-oat-200 shadow-2xs space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-espresso-800">完整照護歷程（支援編輯／刪除）</h3>
+          <span id="historyCountBadge" class="text-[11px] bg-oat-100 text-espresso-700 px-2.5 py-0.5 rounded-full font-medium">共 0 筆</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="dateFilter" onchange="onDateFilterChange()" class="text-xs border border-oat-200 rounded-xl px-2.5 py-2 bg-oat-50 text-espresso-700 font-medium">
+            <option value="all">📅 全部日期</option>
+            <option value="today">📅 今天</option>
+            <option value="yesterday">📅 昨天</option>
+            <option value="7days">📅 近 7 天</option>
+            <option value="30days">📅 近 30 天</option>
+            <option value="custom">🗓️ 指定單日</option>
+          </select>
+          <select id="historyFilter" onchange="renderHistory()" class="text-xs border border-oat-200 rounded-xl px-2.5 py-2 bg-oat-50 text-espresso-700 font-medium">
+            <option value="all">🗂️ 全部類別</option>
+            <option value="body">🌸 身材與體態</option>
+            <option value="recovery">🫧 恢復與作息</option>
+            <option value="water">💧 飲水快捷打卡</option>
+          </select>
+        </div>
+        <div id="customDateWrap" class="hidden">
+          <input type="date" id="customDateInput" onchange="renderHistory()" class="w-full text-xs border border-oat-200 rounded-xl px-3 py-2 bg-oat-50 text-espresso-700" />
+        </div>
+      </div>
+
+      <div id="timelineList" class="space-y-2.5">
+        <div class="text-center text-xs text-espresso-600 py-8">正在載入紀錄...</div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 編輯紀錄彈窗 -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 bg-espresso-800/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl max-h-[88vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b border-oat-100 pb-3">
+        <h3 class="font-bold text-base text-espresso-800" id="editModalTitle">✏️ 修改紀錄</h3>
+        <button type="button" onclick="closeEditModal()" class="text-espresso-600 hover:text-espresso-800">✕</button>
+      </div>
+      <div id="editModalFields" class="space-y-3 text-xs"></div>
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="closeEditModal()" class="w-1/3 py-2.5 rounded-xl bg-oat-100 text-espresso-700 font-bold text-sm">取消</button>
+        <button type="button" onclick="confirmEditSave()" class="w-2/3 py-2.5 rounded-xl bg-rosewarm-500 text-white font-bold text-sm">儲存修改</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 設定彈窗 -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-espresso-800/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl max-h-[88vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b border-oat-100 pb-3">
+        <h3 class="font-bold text-base text-espresso-800">⚙️ 個人化與雲端設定</h3>
+        <button type="button" onclick="closeSettings()" class="text-espresso-600 hover:text-espresso-800">✕</button>
+      </div>
+
+      <div class="space-y-3.5 text-xs">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="font-semibold text-espresso-700">目標體重 (kg，選填)</label>
+            <input type="number" step="0.1" id="cfgTargetWeight" placeholder="如 52.0" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2 text-sm bg-oat-50" />
+          </div>
+          <div>
+            <label class="font-semibold text-espresso-700">每日飲水目標 (ml)</label>
+            <input type="number" step="100" id="cfgWaterGoal" value="2500" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2 text-sm bg-oat-50" />
+          </div>
+        </div>
+
+        <div>
+          <label class="font-semibold text-espresso-700">常用補品快捷清單（以逗號分隔）</label>
+          <input type="text" id="cfgSupplements" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2 text-xs bg-oat-50" />
+        </div>
+
+        <div>
+          <label class="font-semibold text-espresso-700">雲端同步 API 網址 (Google Apps Script /exec)</label>
+          <input type="text" id="cfgApiUrl" placeholder="貼上部署後的 https://script.google.com/macros/s/.../exec" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2 text-[11px] bg-oat-50 text-espresso-700" />
+          <p class="text-[10px] text-espresso-600 mt-1">留空時會自動以本機暫存運作，填妥後即可雙向同步至 Google 試算表。</p>
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="saveSettings()" class="w-full py-2.5 rounded-xl bg-rosewarm-500 hover:bg-rosewarm-600 text-white font-bold text-sm">儲存設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-espresso-800 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg max-w-[90vw] text-center"></div>
+
+  <script>
+    // 部署好 mom-Code.gs 後，可將 /exec 網址寫入此處並推送上線
+    const DEFAULT_API_URL = "";
+    const REQUEST_TIMEOUT_MS = 8000;
+
+    const DEFAULT_SUPPLEMENTS = ["卵磷脂", "鈣", "鐵 / 綜合維他命", "魚油 / DHA", "膠原蛋白"];
+    const EXERCISE_OPTIONS = ["凱格爾運動", "骨盆底肌修復", "腹直肌核心", "伸展瑜珈", "散步快走"];
+
+    const PAIN_LABELS = {
+      1: "1 分・無明顯不適",
+      2: "2 分・輕微痠感",
+      3: "3 分・明顯痠痛",
+      4: "4 分・頗痠影響活動",
+      5: "5 分・劇烈不適需休息"
+    };
+
+    const MOOD_LABELS = {
+      1: "1 分・愉悅有精神",
+      2: "2 分・平穩放鬆",
+      3: "3 分・有些疲累",
+      4: "4 分・疲憊壓力大",
+      5: "5 分・極度耗竭需支援"
+    };
+
+    function loadSupplementList() {
+      const saved = localStorage.getItem("mom_supplements");
+      if (!saved) return [...DEFAULT_SUPPLEMENTS];
+      const list = saved.split(/[,，、]/).map(s => s.trim()).filter(Boolean);
+      return list.length ? list : [...DEFAULT_SUPPLEMENTS];
+    }
+
+    let appState = {
+      apiUrl: (localStorage.getItem("mom_api_url") || DEFAULT_API_URL).trim(),
+      targetWeight: localStorage.getItem("mom_target_weight") || "",
+      waterGoal: parseInt(localStorage.getItem("mom_water_goal") || "2500", 10) || 2500,
+      supplementsCatalog: loadSupplementList(),
+      sleepQuality: "普通",
+      painScore: 2,
+      moodScore: 2,
+      selectedExercises: new Set(),
+      selectedSupplements: new Set(),
+      editingItem: null,
+      isMutating: false,
+      records: {
+        "身材與體態": [],
+        "恢復與作息": []
+      }
+    };
+
+    function escapeHtml(str) {
+      return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getLocalDateTimeString(dateObj = new Date()) {
+      const offset = dateObj.getTimezoneOffset() * 60000;
+      return new Date(dateObj.getTime() - offset).toISOString().slice(0, 16);
+    }
+
+    function parseDateSafe(str) {
+      if (!str) return null;
+      const raw = String(str).trim();
+      if (!raw) return null;
+      if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw)) {
+        const d = new Date(raw);
+        return isNaN(d.getTime()) ? null : d;
+      }
+      const d = new Date(raw.replace(/\//g, "-").replace(" ", "T"));
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function normalizeTimeStr(val) {
+      if (!val) return "";
+      const raw = String(val).trim();
+      if (!raw) return "";
+      if (/(Z|[+-]\d{2}:?\d{2})$/.test(raw) || raw.includes("GMT")) {
+        const d = new Date(raw);
+        if (!isNaN(d.getTime())) return getLocalDateTimeString(d).replace("T", " ");
+      }
+      const m = raw.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})[T\s](\d{1,2}):(\d{1,2})/);
+      if (m) {
+        return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")} ${m[4].padStart(2, "0")}:${m[5].padStart(2, "0")}`;
+      }
+      return raw;
+    }
+
+    function normalizeCloudData(rawData) {
+      const clean = { "身材與體態": [], "恢復與作息": [] };
+      if (!rawData || typeof rawData !== "object") return clean;
+      Object.keys(clean).forEach(sheet => {
+        const rows = Array.isArray(rawData[sheet]) ? rawData[sheet] : [];
+        clean[sheet] = rows
+          .filter(r => r && r["紀錄ID"] && String(r["紀錄ID"]).trim() !== "紀錄ID")
+          .map(r => {
+            const copy = { ...r };
+            if ("時間" in copy) copy["時間"] = normalizeTimeStr(copy["時間"]);
+            return copy;
+          });
+      });
+      return clean;
+    }
+
+    function resetAllTimeInputs() {
+      const nowStr = getLocalDateTimeString();
+      document.getElementById("bodyTime").value = nowStr;
+      document.getElementById("recoveryTime").value = nowStr;
+      document.getElementById("customDateInput").value = nowStr.slice(0, 10);
+    }
+
+    function adjustNumber(inputId, delta, decimals = 1) {
+      const el = document.getElementById(inputId);
+      const fallback = inputId === "bodyWeight" ? 55.0 : 6.0;
+      let val = parseFloat(el.value);
+      if (isNaN(val)) val = fallback;
+      val = Math.max(0, +(val + delta).toFixed(decimals));
+      el.value = val.toFixed(decimals);
+    }
+
+    function switchTab(tab) {
+      ["body", "recovery", "history"].forEach(t => {
+        document.getElementById("view-" + t).classList.add("hidden");
+        document.getElementById("tab-" + t).classList.remove("tab-active");
+      });
+      document.getElementById("view-" + tab).classList.remove("hidden");
+      document.getElementById("tab-" + tab).classList.add("tab-active");
+      if (tab === "history") renderHistory();
+    }
+
+    // ==================== 互動元件渲染 ====================
+    function setSleepQuality(val) {
+      appState.sleepQuality = val;
+      document.querySelectorAll("#sleepQualityGroup button").forEach(btn => {
+        const active = btn.dataset.val === val;
+        btn.className = `py-2 rounded-xl text-xs btn-press ${active ? "border-2 chip-active" : "border chip-idle"}`;
+      });
+    }
+
+    function setPainScore(score) {
+      appState.painScore = score;
+      document.getElementById("painDescLabel").innerText = PAIN_LABELS[score] || "";
+      document.querySelectorAll("#painScoreGroup button").forEach(btn => {
+        const active = parseInt(btn.dataset.val, 10) === score;
+        btn.className = `py-2.5 rounded-xl text-xs btn-press ${active ? "border-2 chip-active" : "border chip-idle"}`;
+      });
+    }
+
+    function setMoodScore(score) {
+      appState.moodScore = score;
+      document.getElementById("moodDescLabel").innerText = MOOD_LABELS[score] || "";
+      document.querySelectorAll("#moodScoreGroup button").forEach(btn => {
+        const active = parseInt(btn.dataset.val, 10) === score;
+        btn.className = `py-2.5 rounded-xl text-xs btn-press ${active ? "border-2 chip-active" : "border chip-idle"}`;
+      });
+    }
+
+    function renderExerciseChips() {
+      const wrap = document.getElementById("exerciseChipGroup");
+      wrap.innerHTML = EXERCISE_OPTIONS.map(item => {
+        const active = appState.selectedExercises.has(item);
+        return `
+          <button type="button" onclick="toggleChip('exercise', '${escapeHtml(item)}')"
+            class="px-3 py-1.5 rounded-full text-xs border transition btn-press ${active ? "border-2 chip-active" : "chip-idle"}">
+            ${active ? "✓ " : ""}${escapeHtml(item)}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderSupplementChips() {
+      const wrap = document.getElementById("supplementChipGroup");
+      wrap.innerHTML = appState.supplementsCatalog.map(item => {
+        const active = appState.selectedSupplements.has(item);
+        return `
+          <button type="button" onclick="toggleChip('supplement', '${escapeHtml(item)}')"
+            class="px-3 py-1.5 rounded-full text-xs border transition btn-press ${active ? "border-2 chip-active" : "chip-idle"}">
+            ${active ? "✓ " : ""}${escapeHtml(item)}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function toggleChip(group, value) {
+      const setObj = group === "exercise" ? appState.selectedExercises : appState.selectedSupplements;
+      if (setObj.has(value)) setObj.delete(value);
+      else setObj.add(value);
+      if (group === "exercise") renderExerciseChips();
+      else renderSupplementChips();
+    }
+
+    // ==================== 表單送出 ====================
+    async function submitBodyRecord() {
+      if (appState.isMutating) return;
+      const weight = document.getElementById("bodyWeight").value.trim();
+      const fat = document.getElementById("bodyFat").value.trim();
+      const waist = document.getElementById("bodyWaist").value.trim();
+      const hip = document.getElementById("bodyHip").value.trim();
+      const time = document.getElementById("bodyTime").value.replace("T", " ");
+      const note = document.getElementById("bodyNote").value.trim();
+
+      if (!weight && !fat && !waist && !hip) {
+        return showToast("請至少輸入一項體態數值（例如體重）");
+      }
+
+      const record = {
+        "紀錄ID": "MB" + Date.now(),
+        "時間": time,
+        "體重(kg)": weight ? parseFloat(weight) : "",
+        "體脂率(%)": fat ? parseFloat(fat) : "",
+        "腰圍(cm)": waist ? parseFloat(waist) : "",
+        "臀圍(cm)": hip ? parseFloat(hip) : "",
+        "備註": note
+      };
+
+      document.getElementById("bodyNote").value = "";
+      resetAllTimeInputs();
+      await sendCloudMutation("身材與體態", "create", record);
+    }
+
+    async function quickAddWater(ml) {
+      if (appState.isMutating) return;
+      const record = {
+        "紀錄ID": "MW" + Date.now(),
+        "時間": getLocalDateTimeString().replace("T", " "),
+        "紀錄類型": "飲水打卡",
+        "睡眠時數(hr)": "",
+        "睡眠品質": "",
+        "腰背骨盆痠痛(1-5)": "",
+        "情緒疲勞(1-5)": "",
+        "產後運動": "",
+        "補品紀錄": "",
+        "飲水量(ml)": ml,
+        "備註": "單手快捷飲水打卡"
+      };
+      await sendCloudMutation("恢復與作息", "create", record);
+    }
+
+    async function submitRecoveryRecord() {
+      if (appState.isMutating) return;
+      const sleepHours = document.getElementById("sleepHours").value.trim();
+      const water = parseInt(document.getElementById("recoveryWater").value || "0", 10) || 0;
+      const time = document.getElementById("recoveryTime").value.replace("T", " ");
+      const note = document.getElementById("recoveryNote").value.trim();
+      const extraSup = document.getElementById("extraSupplement").value.trim();
+
+      const supList = [...appState.selectedSupplements];
+      if (extraSup) supList.push(extraSup);
+      const exList = [...appState.selectedExercises];
+
+      const record = {
+        "紀錄ID": "MR" + Date.now(),
+        "時間": time,
+        "紀錄類型": "恢復作息",
+        "睡眠時數(hr)": sleepHours ? parseFloat(sleepHours) : "",
+        "睡眠品質": appState.sleepQuality,
+        "腰背骨盆痠痛(1-5)": appState.painScore,
+        "情緒疲勞(1-5)": appState.moodScore,
+        "產後運動": exList.join("、"),
+        "補品紀錄": supList.join("、"),
+        "飲水量(ml)": water,
+        "備註": note
+      };
+
+      appState.selectedExercises.clear();
+      appState.selectedSupplements.clear();
+      renderExerciseChips();
+      renderSupplementChips();
+      document.getElementById("extraSupplement").value = "";
+      document.getElementById("recoveryWater").value = "0";
+      document.getElementById("recoveryNote").value = "";
+      resetAllTimeInputs();
+
+      await sendCloudMutation("恢復與作息", "create", record);
+    }
+
+    // ==================== 雲端雙向同步（含 CORS / 302 / 8 秒逾時保護） ====================
+    async function fetchJsonWithTimeout(url, options = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, {
+          ...options,
+          mode: "cors",
+          credentials: "omit",
+          redirect: "follow",
+          cache: "no-store",
+          signal: controller.signal
+        });
+        const text = await res.text();
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        try {
+          return JSON.parse(text);
+        } catch (_) {
+          throw new Error("雲端回傳非 JSON（請確認 Apps Script 部署權限為「所有人」）");
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") throw new Error("連線逾時（超過 8 秒無回應）");
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function setSyncBadge(state, text) {
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("syncStatusText");
+      dot.className = "w-2 h-2 rounded-full " + (
+        state === "ok" ? "bg-sage-600" :
+        state === "local" ? "bg-milk-500" :
+        state === "loading" ? "bg-amber-400 animate-pulse" : "bg-red-500"
+      );
+      label.innerText = text;
+    }
+
+    function loadLocalCache() {
+      const cached = localStorage.getItem("mom_cached_records");
+      if (cached) {
+        try {
+          appState.records = normalizeCloudData(JSON.parse(cached));
+        } catch (_) {}
+      }
+    }
+
+    function saveLocalCache() {
+      localStorage.setItem("mom_cached_records", JSON.stringify(appState.records));
+    }
+
+    function refreshAllViews() {
+      updateDashboard();
+      renderBodyTrend();
+      renderMiniBodyList();
+      renderHistory();
+      prefillLatestWeight();
+    }
+
+    function prefillLatestWeight() {
+      const input = document.getElementById("bodyWeight");
+      if (input.value) return;
+      const sorted = getSortedBodyRecords().filter(r => r["體重(kg)"] !== "" && r["體重(kg)"] != null);
+      if (sorted.length > 0) {
+        input.value = parseFloat(sorted[0]["體重(kg)"]).toFixed(1);
+      }
+    }
+
+    async function syncFromCloud(showMsg = false) {
+      if (!appState.apiUrl) {
+        loadLocalCache();
+        refreshAllViews();
+        setSyncBadge("local", "本機模式（設定雲端 API 網址即可跨裝置同步）");
+        if (showMsg) showToast("尚未設定雲端網址，目前使用本機儲存");
+        return;
+      }
+
+      const icon = document.getElementById("syncIcon");
+      if (icon) icon.classList.add("animate-spin");
+      setSyncBadge("loading", "正在從雲端同步資料...");
+
+      try {
+        const sep = appState.apiUrl.includes("?") ? "&" : "?";
+        const json = await fetchJsonWithTimeout(`${appState.apiUrl}${sep}t=${Date.now()}`, {
+          method: "GET"
+        });
+        if (json && json.status === "success" && json.data) {
+          appState.records = normalizeCloudData(json.data);
+          saveLocalCache();
+          refreshAllViews();
+          const nowTime = new Date().toTimeString().slice(0, 5);
+          setSyncBadge("ok", `雲端已同步 (${nowTime})`);
+          if (showMsg) showToast("已更新至最新雲端紀錄");
+        } else {
+          throw new Error((json && json.message) || "回傳格式異常");
+        }
+      } catch (err) {
+        console.error("Cloud sync error:", err);
+        loadLocalCache();
+        refreshAllViews();
+        const isTimeout = err && String(err.message).includes("逾時");
+        setSyncBadge("err", isTimeout ? "連線逾時（8秒），顯示本機暫存" : "離線模式（暫存於本機）");
+        if (showMsg) showToast(`⚠️ ${err.message || "無法連線雲端"}`);
+      } finally {
+        if (icon) icon.classList.remove("animate-spin");
+      }
+    }
+
+    async function sendCloudMutation(sheetName, action, record, id = null) {
+      if (appState.isMutating) return;
+      appState.isMutating = true;
+
+      if (!appState.records[sheetName]) appState.records[sheetName] = [];
+      const targetId = id || (record && record["紀錄ID"]);
+
+      if (action === "create") {
+        appState.records[sheetName].unshift(record);
+      } else if (action === "update") {
+        const idx = appState.records[sheetName].findIndex(r => String(r["紀錄ID"]) === String(targetId));
+        if (idx !== -1) appState.records[sheetName][idx] = { ...appState.records[sheetName][idx], ...record };
+      } else if (action === "delete") {
+        appState.records[sheetName] = appState.records[sheetName].filter(r => String(r["紀錄ID"]) !== String(targetId));
+      }
+
+      saveLocalCache();
+      refreshAllViews();
+
+      // 若尚未綁定雲端網址，直接本機完成
+      if (!appState.apiUrl) {
+        const actionText = action === "create" ? "已儲存於本機" : action === "update" ? "修改已儲存於本機" : "已從本機刪除";
+        showToast(`✅ ${actionText}！`);
+        setSyncBadge("local", "本機模式（已自動儲存）");
+        appState.isMutating = false;
+        return;
+      }
+
+      setSyncBadge("loading", "正在同步變更至雲端試算表...");
+      try {
+        const result = await fetchJsonWithTimeout(appState.apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ sheet: sheetName, action: action, id: targetId, record: record })
+        });
+        if (result && result.status === "success") {
+          const actionText = action === "create" ? "已寫入雲端" : action === "update" ? "修改已同步雲端" : "已從雲端刪除";
+          showToast(`✅ ${actionText}！`);
+          appState.isMutating = false;
+          await syncFromCloud(false);
+          return;
+        } else {
+          throw new Error((result && result.message) || "雲端處理失敗");
+        }
+      } catch (err) {
+        console.error("Cloud mutation error:", err);
+        const msg = String((err && err.message) || "");
+        setSyncBadge("err", msg.includes("逾時") ? "寫入逾時（8秒），已暫存本機" : "雲端同步異常，已暫存本機");
+        showToast(`⚠️ ${msg || "雲端同步失敗，已暫存本機"}`);
+      } finally {
+        appState.isMutating = false;
+      }
+    }
+
+    // ==================== 計算與渲染 ====================
+    function getSortedBodyRecords() {
+      return [...(appState.records["身材與體態"] || [])]
+        .sort((a, b) => normalizeTimeStr(b["時間"]).localeCompare(normalizeTimeStr(a["時間"])));
+    }
+
+    function getSortedRecoveryRecords() {
+      return [...(appState.records["恢復與作息"] || [])]
+        .sort((a, b) => normalizeTimeStr(b["時間"]).localeCompare(normalizeTimeStr(a["時間"])));
+    }
+
+    function updateDashboard() {
+      const todayPrefix = getLocalDateTimeString().slice(0, 10);
+      const bodies = getSortedBodyRecords();
+      const recoveries = getSortedRecoveryRecords();
+
+      // 最新體重 & 目標進度
+      const latestWeightRec = bodies.find(r => r["體重(kg)"] !== "" && r["體重(kg)"] != null);
+      const dashWeight = document.getElementById("dashWeight");
+      const dashWeightGoal = document.getElementById("dashWeightGoal");
+      if (latestWeightRec) {
+        const w = parseFloat(latestWeightRec["體重(kg)"]);
+        dashWeight.innerText = `${w.toFixed(1)} kg`;
+        const target = parseFloat(appState.targetWeight);
+        if (!isNaN(target) && target > 0) {
+          const diff = +(w - target).toFixed(1);
+          dashWeightGoal.innerText = diff <= 0 ? "已達目標 🎉" : `距目標還差 ${diff.toFixed(1)} kg`;
+        } else {
+          dashWeightGoal.innerText = "點擊設定目標體重";
+        }
+      } else {
+        dashWeight.innerText = "-- kg";
+        dashWeightGoal.innerText = appState.targetWeight ? `目標 ${appState.targetWeight} kg` : "尚未設定目標";
+      }
+
+      // 今日飲水
+      let todayWater = 0;
+      recoveries.forEach(r => {
+        if (normalizeTimeStr(r["時間"]).startsWith(todayPrefix)) {
+          todayWater += parseInt(r["飲水量(ml)"] || "0", 10) || 0;
+        }
+      });
+      const pct = Math.min(100, Math.round((todayWater / appState.waterGoal) * 100));
+      document.getElementById("dashWater").innerText = `${todayWater} ml`;
+      document.getElementById("dashWaterBar").style.width = `${pct}%`;
+      document.getElementById("waterCardTotal").innerText = `${todayWater} / ${appState.waterGoal} ml`;
+      document.getElementById("waterGoalLabel").innerText = appState.waterGoal;
+
+      // 今日恢復狀態
+      const todayRec = recoveries.find(r => normalizeTimeStr(r["時間"]).startsWith(todayPrefix) && r["紀錄類型"] !== "飲水打卡");
+      const dashRec = document.getElementById("dashRecovery");
+      const dashRecSub = document.getElementById("dashRecoverySub");
+      if (todayRec) {
+        const sleepTxt = todayRec["睡眠時數(hr)"] ? `睡 ${todayRec["睡眠時數(hr)"]}h` : "已打卡";
+        const painTxt = todayRec["腰背骨盆痠痛(1-5)"] ? `痠痛 ${todayRec["腰背骨盆痠痛(1-5)"]}/5` : "";
+        dashRec.innerText = sleepTxt;
+        dashRecSub.innerText = [painTxt, todayRec["情緒疲勞(1-5)"] ? `疲勞 ${todayRec["情緒疲勞(1-5)"]}/5` : ""].filter(Boolean).join("・") || "溫柔照顧自己";
+      } else {
+        dashRec.innerText = "尚無紀錄";
+        dashRecSub.innerText = "記得多喝水休息";
+      }
+    }
+
+    function renderBodyTrend() {
+      const bodies = getSortedBodyRecords();
+      const weightRecs = bodies.filter(r => r["體重(kg)"] !== "" && r["體重(kg)"] != null);
+      const fatRec = bodies.find(r => r["體脂率(%)"] !== "" && r["體脂率(%)"] != null);
+      const waistRec = bodies.find(r => r["腰圍(cm)"] !== "" && r["腰圍(cm)"] != null);
+      const hipRec = bodies.find(r => r["臀圍(cm)"] !== "" && r["臀圍(cm)"] != null);
+
+      document.getElementById("statLatestWeight").innerText = weightRecs.length ? parseFloat(weightRecs[0]["體重(kg)"]).toFixed(1) : "--";
+      document.getElementById("statLatestFat").innerText = fatRec ? parseFloat(fatRec["體脂率(%)"]).toFixed(1) : "--";
+      document.getElementById("statLatestWaist").innerText = waistRec ? parseFloat(waistRec["腰圍(cm)"]).toFixed(1) : "--";
+      document.getElementById("statLatestHip").innerText = hipRec ? parseFloat(hipRec["臀圍(cm)"]).toFixed(1) : "--";
+
+      const badge = document.getElementById("bodyDeltaBadge");
+      const subtitle = document.getElementById("bodyTrendSubtitle");
+
+      if (weightRecs.length >= 2) {
+        const latest = parseFloat(weightRecs[0]["體重(kg)"]);
+        const prev = parseFloat(weightRecs[1]["體重(kg)"]);
+        const oldest = parseFloat(weightRecs[weightRecs.length - 1]["體重(kg)"]);
+        const deltaPrev = +(latest - prev).toFixed(1);
+        const deltaAll = +(latest - oldest).toFixed(1);
+        const signPrev = deltaPrev > 0 ? `+${deltaPrev}` : `${deltaPrev}`;
+        const signAll = deltaAll > 0 ? `+${deltaAll}` : `${deltaAll}`;
+
+        badge.innerText = `較上次 ${signPrev} kg`;
+        badge.className = `text-[11px] px-2.5 py-1 rounded-full font-semibold ${deltaPrev <= 0 ? "bg-sage-50 text-sage-700" : "bg-rosewarm-100 text-rosewarm-700"}`;
+        subtitle.innerText = `累計變化 ${signAll} kg（共 ${weightRecs.length} 次體重紀錄）`;
+      } else if (weightRecs.length === 1) {
+        badge.innerText = "首筆基準";
+        badge.className = "text-[11px] px-2.5 py-1 rounded-full bg-oat-100 text-espresso-700 font-semibold";
+        subtitle.innerText = `已建立第一筆體重基準 ${parseFloat(weightRecs[0]["體重(kg)"]).toFixed(1)} kg`;
+      } else {
+        badge.innerText = "--";
+        badge.className = "text-[11px] px-2.5 py-1 rounded-full bg-oat-100 text-espresso-700 font-semibold";
+        subtitle.innerText = "開始記錄後將自動計算趨勢與目標進度";
+      }
+
+      // SVG 走勢圖（近 10 筆，由舊到新）
+      const sparkWrap = document.getElementById("weightSparklineWrap");
+      const sparkEl = document.getElementById("weightSparkline");
+      if (weightRecs.length < 2) {
+        sparkWrap.classList.add("hidden");
+        return;
+      }
+
+      sparkWrap.classList.remove("hidden");
+      const pts = weightRecs.slice(0, 10).reverse().map(r => ({
+        w: parseFloat(r["體重(kg)"]),
+        label: normalizeTimeStr(r["時間"]).slice(5, 10)
+      }));
+      const minW = Math.min(...pts.map(p => p.w));
+      const maxW = Math.max(...pts.map(p => p.w));
+      const pad = Math.max(0.4, (maxW - minW) * 0.25);
+      const yMin = minW - pad;
+      const yMax = maxW + pad;
+      document.getElementById("sparklineRangeText").innerText = `${minW.toFixed(1)} ~ ${maxW.toFixed(1)} kg`;
+
+      const width = 320;
+      const height = 74;
+      const coords = pts.map((p, idx) => {
+        const x = pts.length === 1 ? width / 2 : 16 + (idx * (width - 32)) / (pts.length - 1);
+        const y = height - 16 - ((p.w - yMin) / (yMax - yMin || 1)) * (height - 28);
+        return { x: +x.toFixed(1), y: +y.toFixed(1), w: p.w, label: p.label };
+      });
+      const linePath = coords.map((c, i) => `${i === 0 ? "M" : "L"} ${c.x} ${c.y}`).join(" ");
+      const areaPath = `${linePath} L ${coords[coords.length - 1].x} ${height - 6} L ${coords[0].x} ${height - 6} Z`;
+
+      sparkEl.innerHTML = `
+        <svg viewBox="0 0 ${width} ${height}" class="w-full h-full overflow-visible">
+          <defs>
+            <linearGradient id="roseGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#B86B77" stop-opacity="0.28"/>
+              <stop offset="100%" stop-color="#B86B77" stop-opacity="0.02"/>
+            </linearGradient>
+          </defs>
+          <path d="${areaPath}" fill="url(#roseGrad)"></path>
+          <path d="${linePath}" fill="none" stroke="#B86B77" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          ${coords.map((c, idx) => `
+            <circle cx="${c.x}" cy="${c.y}" r="${idx === coords.length - 1 ? 4 : 3}" fill="#FFFFFF" stroke="#9E5360" stroke-width="2"></circle>
+            ${(idx === 0 || idx === coords.length - 1) ? `<text x="${c.x}" y="${c.y - 7}" text-anchor="middle" font-size="9" fill="#82404C" font-weight="600">${c.w.toFixed(1)}</text>` : ""}
+          `).join("")}
+        </svg>
+      `;
+    }
+
+    function renderMiniBodyList() {
+      const container = document.getElementById("miniBodyList");
+      const list = getSortedBodyRecords().slice(0, 3);
+      if (list.length === 0) {
+        container.innerHTML = `<div class="text-espresso-600/70 py-1">尚無體態紀錄，今天開始溫柔記錄吧 ✨</div>`;
+        return;
+      }
+      container.innerHTML = list.map(r => {
+        const parts = [];
+        if (r["體重(kg)"] !== "" && r["體重(kg)"] != null) parts.push(`${r["體重(kg)"]}kg`);
+        if (r["體脂率(%)"] !== "" && r["體脂率(%)"] != null) parts.push(`體脂 ${r["體脂率(%)"]}%`);
+        if (r["腰圍(cm)"] !== "" && r["腰圍(cm)"] != null) parts.push(`腰 ${r["腰圍(cm)"]}cm`);
+        if (r["臀圍(cm)"] !== "" && r["臀圍(cm)"] != null) parts.push(`臀 ${r["臀圍(cm)"]}cm`);
+        return `
+          <div class="flex justify-between items-center py-1.5 border-b border-oat-100 last:border-0">
+            <span class="font-semibold text-espresso-800">${escapeHtml(parts.join("・"))}</span>
+            <span class="text-espresso-600 text-[11px]">${escapeHtml(normalizeTimeStr(r["時間"]).slice(5, 16))}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function onDateFilterChange() {
+      const val = document.getElementById("dateFilter").value;
+      document.getElementById("customDateWrap").classList.toggle("hidden", val !== "custom");
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const catFilter = document.getElementById("historyFilter").value;
+      const dateFilter = document.getElementById("dateFilter").value;
+      const customDate = document.getElementById("customDateInput").value;
+      const container = document.getElementById("timelineList");
+
+      const todayStr = getLocalDateTimeString().slice(0, 10);
+      const yesterdayStr = getLocalDateTimeString(new Date(Date.now() - 86400000)).slice(0, 10);
+      const cutoff7 = new Date(Date.now() - 7 * 86400000);
+      const cutoff30 = new Date(Date.now() - 30 * 86400000);
+
+      let combined = [];
+
+      if (catFilter === "all" || catFilter === "body") {
+        (appState.records["身材與體態"] || []).forEach(r => {
+          const metrics = [];
+          if (r["體重(kg)"] !== "" && r["體重(kg)"] != null) metrics.push(`體重 ${r["體重(kg)"]} kg`);
+          if (r["體脂率(%)"] !== "" && r["體脂率(%)"] != null) metrics.push(`體脂 ${r["體脂率(%)"]}%`);
+          if (r["腰圍(cm)"] !== "" && r["腰圍(cm)"] != null) metrics.push(`腰圍 ${r["腰圍(cm)"]} cm`);
+          if (r["臀圍(cm)"] !== "" && r["臀圍(cm)"] != null) metrics.push(`臀圍 ${r["臀圍(cm)"]} cm`);
+          combined.push({
+            id: r["紀錄ID"],
+            sheetName: "身材與體態",
+            time: normalizeTimeStr(r["時間"]),
+            badge: "🌸 身材體態",
+            badgeColor: "bg-rosewarm-100 text-rosewarm-700",
+            title: metrics.join("・") || "體態紀錄",
+            tags: [],
+            note: r["備註"]
+          });
+        });
+      }
+
+      if (catFilter === "all" || catFilter === "recovery" || catFilter === "water") {
+        (appState.records["恢復與作息"] || []).forEach(r => {
+          const isWaterOnly = r["紀錄類型"] === "飲水打卡";
+          if (catFilter === "water" && !isWaterOnly) return;
+          if (catFilter === "recovery" && isWaterOnly) return;
+
+          if (isWaterOnly) {
+            combined.push({
+              id: r["紀錄ID"],
+              sheetName: "恢復與作息",
+              time: normalizeTimeStr(r["時間"]),
+              badge: "💧 飲水打卡",
+              badgeColor: "bg-sage-100 text-sage-700",
+              title: `補充水分 +${r["飲水量(ml)"] || 0} ml`,
+              tags: [],
+              note: r["備註"] === "單手快捷飲水打卡" ? "" : r["備註"]
+            });
+          } else {
+            const parts = [];
+            if (r["睡眠時數(hr)"] !== "" && r["睡眠時數(hr)"] != null) {
+              parts.push(`睡眠 ${r["睡眠時數(hr)"]}h${r["睡眠品質"] ? `(${r["睡眠品質"]})` : ""}`);
+            }
+            if (r["腰背骨盆痠痛(1-5)"]) parts.push(`痠痛 ${r["腰背骨盆痠痛(1-5)"]}/5`);
+            if (r["情緒疲勞(1-5)"]) parts.push(`疲勞 ${r["情緒疲勞(1-5)"]}/5`);
+            if (parseInt(r["飲水量(ml)"] || "0", 10) > 0) parts.push(`飲水 ${r["飲水量(ml)"]}ml`);
+
+            const tags = [];
+            if (r["產後運動"]) tags.push(`🧘‍♀️ ${r["產後運動"]}`);
+            if (r["補品紀錄"]) tags.push(`💊 ${r["補品紀錄"]}`);
+
+            combined.push({
+              id: r["紀錄ID"],
+              sheetName: "恢復與作息",
+              time: normalizeTimeStr(r["時間"]),
+              badge: "🫧 恢復作息",
+              badgeColor: "bg-milk-100 text-milk-700",
+              title: parts.join("・") || "恢復作息紀錄",
+              tags: tags,
+              note: r["備註"]
+            });
+          }
+        });
+      }
+
+      combined = combined.filter(item => {
+        if (dateFilter === "today") return item.time.startsWith(todayStr);
+        if (dateFilter === "yesterday") return item.time.startsWith(yesterdayStr);
+        if (dateFilter === "custom" && customDate) return item.time.startsWith(customDate);
+        if (dateFilter === "7days") {
+          const d = parseDateSafe(item.time);
+          return !d || d >= cutoff7;
+        }
+        if (dateFilter === "30days") {
+          const d = parseDateSafe(item.time);
+          return !d || d >= cutoff30;
+        }
+        return true;
+      });
+
+      combined.sort((a, b) => b.time.localeCompare(a.time));
+      document.getElementById("historyCountBadge").innerText = `共 ${combined.length} 筆`;
+
+      if (combined.length === 0) {
+        container.innerHTML = `<div class="text-center text-xs text-espresso-600/70 py-8">此篩選條件下尚無紀錄</div>`;
+        return;
+      }
+
+      container.innerHTML = combined.map(item => `
+        <div class="bg-white rounded-xl p-3.5 border border-oat-200 shadow-2xs flex justify-between items-start gap-2">
+          <div class="space-y-1.5 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${item.badgeColor}">${escapeHtml(item.badge)}</span>
+              <span class="text-xs text-espresso-600">${escapeHtml(item.time.slice(0, 16))}</span>
+            </div>
+            <div class="text-sm font-bold text-espresso-800">${escapeHtml(item.title)}</div>
+            ${item.tags.length ? `<div class="flex flex-wrap gap-1">${item.tags.map(t => `<span class="text-[11px] bg-oat-50 border border-oat-200 text-espresso-700 px-2 py-0.5 rounded-full">${escapeHtml(t)}</span>`).join("")}</div>` : ""}
+            ${item.note ? `<div class="text-xs text-espresso-600">備忘：${escapeHtml(item.note)}</div>` : ""}
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="openEditModal('${escapeHtml(item.sheetName)}', '${escapeHtml(item.id)}')" title="編輯" class="p-1.5 rounded-lg bg-oat-50 hover:bg-rosewarm-50 text-espresso-600 hover:text-rosewarm-600 text-xs">✏️</button>
+            <button type="button" onclick="deleteRecord('${escapeHtml(item.sheetName)}', '${escapeHtml(item.id)}')" title="刪除" class="p-1.5 rounded-lg bg-oat-50 hover:bg-red-50 text-espresso-600 hover:text-red-600 text-xs">🗑️</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // ==================== 編輯與刪除 ====================
+    function openEditModal(sheetName, recordId) {
+      const list = appState.records[sheetName] || [];
+      const item = list.find(r => String(r["紀錄ID"]) === String(recordId));
+      if (!item) return;
+
+      appState.editingItem = { sheetName, record: { ...item } };
+      const container = document.getElementById("editModalFields");
+      document.getElementById("editModalTitle").innerText = `✏️ 修改${sheetName}紀錄`;
+      const timeVal = normalizeTimeStr(item["時間"]).replace(" ", "T").slice(0, 16);
+
+      if (sheetName === "身材與體態") {
+        container.innerHTML = `
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-semibold text-espresso-700">體重 (kg)</label>
+              <input type="number" step="0.1" id="ed_weight" value="${escapeHtml(item["體重(kg)"] ?? "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+            </div>
+            <div>
+              <label class="font-semibold text-espresso-700">體脂率 (%)</label>
+              <input type="number" step="0.1" id="ed_fat" value="${escapeHtml(item["體脂率(%)"] ?? "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+            </div>
+            <div>
+              <label class="font-semibold text-espresso-700">腰圍 (cm)</label>
+              <input type="number" step="0.1" id="ed_waist" value="${escapeHtml(item["腰圍(cm)"] ?? "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+            </div>
+            <div>
+              <label class="font-semibold text-espresso-700">臀圍 (cm)</label>
+              <input type="number" step="0.1" id="ed_hip" value="${escapeHtml(item["臀圍(cm)"] ?? "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+            </div>
+          </div>
+          <div>
+            <label class="font-semibold text-espresso-700">時間</label>
+            <input type="datetime-local" id="ed_time" value="${escapeHtml(timeVal)}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-espresso-700">備註</label>
+            <input type="text" id="ed_note" value="${escapeHtml(item["備註"] || "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+          </div>
+        `;
+      } else {
+        const isWater = item["紀錄類型"] === "飲水打卡";
+        container.innerHTML = isWater ? `
+          <div>
+            <label class="font-semibold text-espresso-700">飲水量 (ml)</label>
+            <input type="number" step="50" id="ed_water" value="${escapeHtml(item["飲水量(ml)"] || 0)}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-espresso-700">時間</label>
+            <input type="datetime-local" id="ed_time" value="${escapeHtml(timeVal)}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-espresso-700">備註</label>
+            <input type="text" id="ed_note" value="${escapeHtml(item["備註"] || "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+          </div>
+        ` : `
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-semibold text-espresso-700">睡眠時數 (hr)</label>
+              <input type="number" step="0.5" id="ed_sleep_hr" value="${escapeHtml(item["睡眠時數(hr)"] ?? "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2" />
+            </div>
+            <div>
+              <label class="font-semibold text-espresso-700">睡眠品質</label>
+              <select id="ed_sleep_q" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2">
+                ${["", "熟睡充飽", "普通", "淺眠易醒", "嚴重不足"].map(v => `<option value="${v}" ${item["睡眠品質"] === v ? "selected" : ""}>${v || "未選擇"}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label class="font-semibold text-espresso-700">腰背骨盆痠痛 (1-5)</label>
+              <select id="ed_pain" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2">
+                ${[1, 2, 3, 4, 5].map(v => `<option value="${v}" ${String(item["腰背骨盆痠痛(1-5)"]) === String(v) ? "selected" : ""}>${v} 分</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label class="font-semibold text-espresso-700">情緒疲勞 (1-5)</label>
+              <select id="ed_mood" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2">
+                ${[1, 2, 3, 4, 5].map(v => `<option value="${v}" ${String(item["情緒疲勞(1-5)"]) === String(v) ? "selected" : ""}>${v} 分</option>`).join("")}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="font-semibold text-espresso-700">產後運動</label>
+            <input type="text" id="ed_exercise" value="${escapeHtml(item["產後運動"] || "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-semibold text-espresso-700">補品紀錄</label>
+              <input type="text" id="ed_sup" value="${escapeHtml(item["補品紀錄"] || "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2" />
+            </div>
+            <div>
+              <label class="font-semibold text-espresso-700">飲水量 (ml)</label>
+              <input type="number" step="50" id="ed_water" value="${escapeHtml(item["飲水量(ml)"] || 0)}" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2" />
+            </div>
+          </div>
+          <div>
+            <label class="font-semibold text-espresso-700">時間</label>
+            <input type="datetime-local" id="ed_time" value="${escapeHtml(timeVal)}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+          </div>
+          <div>
+            <label class="font-semibold text-espresso-700">身體狀況備忘</label>
+            <input type="text" id="ed_note" value="${escapeHtml(item["備註"] || "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+          </div>
+        `;
+      }
+
+      document.getElementById("editModal").classList.remove("hidden");
+    }
+
+    function closeEditModal() {
+      document.getElementById("editModal").classList.add("hidden");
+      appState.editingItem = null;
+    }
+
+    async function confirmEditSave() {
+      if (!appState.editingItem) return;
+      const { sheetName, record } = appState.editingItem;
+
+      if (sheetName === "身材與體態") {
+        const w = document.getElementById("ed_weight").value.trim();
+        const f = document.getElementById("ed_fat").value.trim();
+        const wa = document.getElementById("ed_waist").value.trim();
+        const h = document.getElementById("ed_hip").value.trim();
+        record["體重(kg)"] = w ? parseFloat(w) : "";
+        record["體脂率(%)"] = f ? parseFloat(f) : "";
+        record["腰圍(cm)"] = wa ? parseFloat(wa) : "";
+        record["臀圍(cm)"] = h ? parseFloat(h) : "";
+        record["時間"] = document.getElementById("ed_time").value.replace("T", " ");
+        record["備註"] = document.getElementById("ed_note").value.trim();
+      } else {
+        if (record["紀錄類型"] === "飲水打卡") {
+          record["飲水量(ml)"] = parseInt(document.getElementById("ed_water").value || "0", 10) || 0;
+          record["時間"] = document.getElementById("ed_time").value.replace("T", " ");
+          record["備註"] = document.getElementById("ed_note").value.trim();
+        } else {
+          const sh = document.getElementById("ed_sleep_hr").value.trim();
+          record["睡眠時數(hr)"] = sh ? parseFloat(sh) : "";
+          record["睡眠品質"] = document.getElementById("ed_sleep_q").value;
+          record["腰背骨盆痠痛(1-5)"] = parseInt(document.getElementById("ed_pain").value, 10);
+          record["情緒疲勞(1-5)"] = parseInt(document.getElementById("ed_mood").value, 10);
+          record["產後運動"] = document.getElementById("ed_exercise").value.trim();
+          record["補品紀錄"] = document.getElementById("ed_sup").value.trim();
+          record["飲水量(ml)"] = parseInt(document.getElementById("ed_water").value || "0", 10) || 0;
+          record["時間"] = document.getElementById("ed_time").value.replace("T", " ");
+          record["備註"] = document.getElementById("ed_note").value.trim();
+        }
+      }
+
+      closeEditModal();
+      await sendCloudMutation(sheetName, "update", record, record["紀錄ID"]);
+    }
+
+    async function deleteRecord(sheetName, recordId) {
+      if (!confirm("確定要刪除這筆紀錄嗎？（若已連線雲端，Google 試算表也會同步刪除）")) return;
+      await sendCloudMutation(sheetName, "delete", null, recordId);
+    }
+
+    // ==================== 一鍵複製近 7 日 / 30 日摘要給 Gemini ====================
+    function copyMomReport(days) {
+      const cutoff = new Date(Date.now() - days * 86400000);
+      const bodies = getSortedBodyRecords().filter(r => (parseDateSafe(r["時間"]) || new Date()) >= cutoff);
+      const recs = getSortedRecoveryRecords().filter(r => (parseDateSafe(r["時間"]) || new Date()) >= cutoff);
+
+      // 1. 體態趨勢
+      const weightRecs = bodies.filter(r => r["體重(kg)"] !== "" && r["體重(kg)"] != null);
+      let bodyLine = "尚無紀錄";
+      if (weightRecs.length > 0) {
+        const latest = weightRecs[0];
+        const earliest = weightRecs[weightRecs.length - 1];
+        const diff = +(parseFloat(latest["體重(kg)"]) - parseFloat(earliest["體重(kg)"])).toFixed(1);
+        const diffStr = weightRecs.length > 1 ? `（期間變化 ${diff > 0 ? "+" : ""}${diff} kg）` : "";
+        const targetStr = appState.targetWeight ? `，目標體重 ${appState.targetWeight} kg` : "";
+        const extra = [];
+        if (latest["體脂率(%)"]) extra.push(`體脂 ${latest["體脂率(%)"]}%`);
+        if (latest["腰圍(cm)"]) extra.push(`腰圍 ${latest["腰圍(cm)"]} cm`);
+        if (latest["臀圍(cm)"]) extra.push(`臀圍 ${latest["臀圍(cm)"]} cm`);
+        bodyLine = `最新體重 ${latest["體重(kg)"]} kg${diffStr}${targetStr}` + (extra.length ? `；${extra.join("、")}` : "");
+      }
+
+      // 2. 睡眠與恢復
+      const fullRecs = recs.filter(r => r["紀錄類型"] !== "飲水打卡");
+      const sleepVals = fullRecs.map(r => parseFloat(r["睡眠時數(hr)"])).filter(v => !isNaN(v));
+      const avgSleep = sleepVals.length ? (sleepVals.reduce((a, b) => a + b, 0) / sleepVals.length).toFixed(1) : "--";
+      const sleepQualities = fullRecs.map(r => r["睡眠品質"]).filter(Boolean);
+      const painVals = fullRecs.map(r => parseInt(r["腰背骨盆痠痛(1-5)"], 10)).filter(v => !isNaN(v));
+      const avgPain = painVals.length ? (painVals.reduce((a, b) => a + b, 0) / painVals.length).toFixed(1) : "--";
+      const maxPain = painVals.length ? Math.max(...painVals) : "--";
+      const moodVals = fullRecs.map(r => parseInt(r["情緒疲勞(1-5)"], 10)).filter(v => !isNaN(v));
+      const avgMood = moodVals.length ? (moodVals.reduce((a, b) => a + b, 0) / moodVals.length).toFixed(1) : "--";
+
+      // 3. 運動與補品
+      const exerciseLogs = fullRecs.map(r => r["產後運動"]).filter(Boolean);
+      const supLogs = fullRecs.map(r => r["補品紀錄"]).filter(Boolean);
+
+      // 4. 飲水按日加總
+      const waterByDay = {};
+      recs.forEach(r => {
+        const day = normalizeTimeStr(r["時間"]).slice(0, 10);
+        const ml = parseInt(r["飲水量(ml)"] || "0", 10) || 0;
+        if (day && ml > 0) waterByDay[day] = (waterByDay[day] || 0) + ml;
+      });
+      const waterDays = Object.values(waterByDay);
+      const avgWater = waterDays.length ? Math.round(waterDays.reduce((a, b) => a + b, 0) / waterDays.length) : 0;
+
+      // 5. 備忘明細
+      const notes = [
+        ...fullRecs.filter(r => r["備註"]).map(r => `${normalizeTimeStr(r["時間"]).slice(5, 16)} [作息] ${r["備註"]}`),
+        ...bodies.filter(r => r["備註"]).map(r => `${normalizeTimeStr(r["時間"]).slice(5, 16)} [體態] ${r["備註"]}`)
+      ].slice(0, 12);
+
+      const summary = [
+        `【媽媽產後近 ${days} 日照護與恢復數據摘要】`,
+        `1. 身材與體態：${bodyLine}`,
+        `2. 睡眠與作息：共記錄 ${sleepVals.length} 天，平均每日睡眠 ${avgSleep} 小時` + (sleepQualities.length ? `（品質：${sleepQualities.slice(0, 7).join("、")}）` : ""),
+        `3. 身體與情緒恢復：腰背/骨盆痠痛平均 ${avgPain}/5 分（最高 ${maxPain} 分）；情緒疲勞感平均 ${avgMood}/5 分`,
+        `4. 產後運動與凱格爾：共打卡 ${exerciseLogs.length} 次` + (exerciseLogs.length ? `（${exerciseLogs.slice(0, 8).join("；")}）` : ""),
+        `5. 飲水與補品：有紀錄日平均飲水 ${avgWater} ml（目標 ${appState.waterGoal} ml）；補品紀錄 ${supLogs.length} 次` + (supLogs.length ? `（近期：${supLogs.slice(0, 5).join("；")}）` : ""),
+        `6. 身體狀況備忘：` + (notes.length ? `\n   - ${notes.join("\n   - ")}` : "尚無明細"),
+        `\n請幫我根據以上產後數據，分析我近期的身體恢復、體態變化、睡眠與疲勞狀態，並給我溫和可執行的修復運動、飲食營養與作息調整建議：`
+      ].join("\n");
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(summary).then(() => {
+          showToast(`✅ 已複製近 ${days} 日摘要！可直接貼給 Gemini 討論`);
+        }).catch(() => fallbackCopyText(summary, days));
+      } else {
+        fallbackCopyText(summary, days);
+      }
+    }
+
+    function fallbackCopyText(text, days) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(`✅ 已複製近 ${days} 日摘要！可直接貼給 Gemini 討論`);
+      } catch (_) {
+        showToast("複製失敗，請手動選取");
+      }
+      document.body.removeChild(ta);
+    }
+
+    // ==================== 設定視窗 ====================
+    function openSettings() {
+      document.getElementById("cfgTargetWeight").value = appState.targetWeight;
+      document.getElementById("cfgWaterGoal").value = appState.waterGoal;
+      document.getElementById("cfgSupplements").value = appState.supplementsCatalog.join("、");
+      document.getElementById("cfgApiUrl").value = appState.apiUrl;
+      document.getElementById("settingsModal").classList.remove("hidden");
+    }
+
+    function closeSettings() {
+      document.getElementById("settingsModal").classList.add("hidden");
+    }
+
+    function saveSettings() {
+      appState.targetWeight = document.getElementById("cfgTargetWeight").value.trim();
+      appState.waterGoal = parseInt(document.getElementById("cfgWaterGoal").value || "2500", 10) || 2500;
+      const supRaw = document.getElementById("cfgSupplements").value.trim();
+      const parsedSups = supRaw.split(/[,，、]/).map(s => s.trim()).filter(Boolean);
+      appState.supplementsCatalog = parsedSups.length ? parsedSups : [...DEFAULT_SUPPLEMENTS];
+      appState.apiUrl = document.getElementById("cfgApiUrl").value.trim();
+
+      localStorage.setItem("mom_target_weight", appState.targetWeight);
+      localStorage.setItem("mom_water_goal", String(appState.waterGoal));
+      localStorage.setItem("mom_supplements", appState.supplementsCatalog.join(","));
+      localStorage.setItem("mom_api_url", appState.apiUrl);
+
+      renderSupplementChips();
+      closeSettings();
+      refreshAllViews();
+      showToast("設定已儲存");
+      syncFromCloud(false);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.innerText = msg;
+      t.classList.remove("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add("hidden"), 3000);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (window.lucide && lucide.createIcons) lucide.createIcons();
+      resetAllTimeInputs();
+      renderExerciseChips();
+      renderSupplementChips();
+      setSleepQuality("普通");
+      setPainScore(2);
+      setMoodScore(2);
+      loadLocalCache();
+      refreshAllViews();
+      syncFromCloud(false);
+    });
+  </script>
+</body>
+</html>
