@@ -76,67 +76,132 @@
       color: #6D5A5A;
       font-weight: 500;
     }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
   </style>
 </head>
 <body class="pb-24 max-w-md mx-auto min-h-screen shadow-sm bg-oat-50">
 
-  <!-- 頂部狀態列 -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-oat-200 px-4 py-3">
-    <div class="flex items-center justify-between">
-      <div>
+  <!-- 統一精簡頂部固定區（標題列 + 頁籤合一，零重疊、釋放手機可視空間） -->
+  <div class="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-oat-200 shadow-2xs">
+    <header class="px-4 py-2.5 flex items-center justify-between border-b border-oat-100">
+      <div class="min-w-0">
         <div class="flex items-center gap-2">
-          <h1 class="text-lg font-bold text-espresso-800 tracking-tight">Janine 產後照護小幫手</h1>
-          <span class="text-[11px] bg-rosewarm-100 text-rosewarm-700 px-2 py-0.5 rounded-full font-semibold">溫柔修復</span>
+          <h1 class="text-base font-bold text-espresso-800 tracking-tight truncate">Janine 產後照護小幫手</h1>
+          <span class="text-[11px] bg-rosewarm-100 text-rosewarm-700 px-2 py-0.5 rounded-full font-semibold shrink-0">溫柔修復</span>
         </div>
-        <div class="flex items-center gap-1.5 mt-1 text-xs">
-          <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span id="syncStatusText" class="text-espresso-600">初始化中...</span>
+        <div class="flex items-center gap-1.5 mt-0.5 text-[11px]">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+          <span id="syncStatusText" class="text-espresso-600 truncate">初始化中...</span>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="syncFromCloud(true)" title="立即同步" class="p-2 rounded-full bg-rosewarm-50 text-rosewarm-600 hover:bg-rosewarm-100 btn-press">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="syncFromCloud(true)" title="立即同步" class="w-10 h-10 flex items-center justify-center rounded-full bg-rosewarm-50 text-rosewarm-600 hover:bg-rosewarm-100 btn-press">
           <i data-lucide="refresh-cw" id="syncIcon" class="w-4 h-4"></i>
         </button>
-        <button type="button" onclick="openSettings()" title="個人化設定" class="p-2 rounded-full bg-oat-100 text-espresso-700 hover:bg-oat-200 btn-press">
+        <button type="button" onclick="openSettings()" title="個人化設定" class="w-10 h-10 flex items-center justify-center rounded-full bg-oat-100 text-espresso-700 hover:bg-oat-200 btn-press">
           <i data-lucide="settings" class="w-4 h-4"></i>
         </button>
       </div>
-    </div>
+    </header>
 
-    <!-- 今日核心摘要看板 -->
-    <div class="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-oat-100 text-center">
-      <div class="bg-rosewarm-50 rounded-xl p-2 border border-rosewarm-100/70">
+    <nav class="grid grid-cols-3 text-xs text-espresso-600 bg-white">
+      <button type="button" onclick="switchTab('body')" id="tab-body" class="py-2.5 text-center tab-active">🌸 身材與體態</button>
+      <button type="button" onclick="switchTab('recovery')" id="tab-recovery" class="py-2.5 text-center">🫧 恢復與作息</button>
+      <button type="button" onclick="switchTab('history')" id="tab-history" class="py-2.5 text-center">📋 歷程與摘要</button>
+    </nav>
+  </div>
+
+  <!-- 主內容區 -->
+  <main class="p-4 space-y-4">
+
+    <!-- 今日核心摘要看板（隨頁面自然捲動，不遮擋操作區） -->
+    <section class="grid grid-cols-3 gap-2 text-center">
+      <div class="bg-white rounded-2xl p-2.5 border border-rosewarm-100 shadow-2xs">
         <div class="text-[11px] text-espresso-600">最新體重</div>
         <div id="dashWeight" class="text-sm font-bold text-rosewarm-700 mt-0.5">-- kg</div>
         <div id="dashWeightGoal" class="text-[10px] text-rosewarm-500 mt-0.5 truncate">尚未設定目標</div>
       </div>
-      <div class="bg-sage-50 rounded-xl p-2 border border-sage-100">
+      <div class="bg-white rounded-2xl p-2.5 border border-sage-100 shadow-2xs">
         <div class="text-[11px] text-espresso-600">今日飲水</div>
         <div id="dashWater" class="text-sm font-bold text-sage-700 mt-0.5">0 ml</div>
         <div class="w-full h-1.5 bg-sage-100 rounded-full mt-1 overflow-hidden">
           <div id="dashWaterBar" class="h-full bg-sage-600 rounded-full transition-all duration-300" style="width: 0%"></div>
         </div>
       </div>
-      <div class="bg-milk-50 rounded-xl p-2 border border-milk-100">
+      <div class="bg-white rounded-2xl p-2.5 border border-milk-100 shadow-2xs">
         <div class="text-[11px] text-espresso-600">今日恢復</div>
         <div id="dashRecovery" class="text-sm font-bold text-milk-700 mt-0.5">尚無紀錄</div>
         <div id="dashRecoverySub" class="text-[10px] text-milk-500 mt-0.5 truncate">溫柔照顧自己</div>
       </div>
-    </div>
-  </header>
+    </section>
 
-  <!-- 導覽頁籤 -->
-  <nav class="sticky top-[134px] z-20 bg-white border-b border-oat-200 grid grid-cols-3 text-xs text-espresso-600">
-    <button type="button" onclick="switchTab('body')" id="tab-body" class="py-3 text-center tab-active">🌸 身材與體態</button>
-    <button type="button" onclick="switchTab('recovery')" id="tab-recovery" class="py-3 text-center">🫧 恢復與作息</button>
-    <button type="button" onclick="switchTab('history')" id="tab-history" class="py-3 text-center">📋 歷程與摘要</button>
-  </nav>
-
-  <!-- 主內容區 -->
-  <main class="p-4 space-y-4">
-
-    <!-- ==================== 1. 身材與體態追蹤 ==================== -->
+    <!-- ==================== 1. 身材與體態追蹤（輸入表單置頂，一開啟就能單手儲存） ==================== -->
     <section id="view-body" class="space-y-4">
+      <!-- 體態輸入表單 -->
+      <div class="bg-white rounded-2xl p-4 shadow-xs border border-oat-200 space-y-3.5">
+        <div class="space-y-2">
+          <div class="flex justify-between items-center">
+            <label class="text-xs font-bold text-espresso-700">體重 (kg)</label>
+            <span class="text-[11px] text-espresso-600">單手微調・自動帶入最新值</span>
+          </div>
+          <div class="flex items-center justify-between bg-rosewarm-50/70 rounded-2xl p-2.5 border border-rosewarm-100">
+            <div class="flex gap-1.5">
+              <button type="button" onclick="adjustNumber('bodyWeight', -0.5, 1)" class="w-11 h-11 rounded-xl bg-white border border-oat-200 text-espresso-700 font-bold text-xs shadow-2xs btn-press">-0.5</button>
+              <button type="button" onclick="adjustNumber('bodyWeight', -0.1, 1)" class="w-11 h-11 rounded-xl bg-white border border-oat-200 text-espresso-700 font-bold text-xs shadow-2xs btn-press">-0.1</button>
+            </div>
+            <div class="flex items-baseline justify-center gap-0.5 min-w-[78px]">
+              <input type="number" step="0.1" inputmode="decimal" id="bodyWeight" oninput="appState.weightManuallyEdited = true" placeholder="61.5" class="w-16 text-center text-2xl font-bold text-rosewarm-700 bg-transparent focus:outline-none" />
+              <span class="text-xs text-espresso-600 font-medium">kg</span>
+            </div>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="adjustNumber('bodyWeight', 0.1, 1)" class="w-11 h-11 rounded-xl bg-white border border-oat-200 text-rosewarm-600 font-bold text-xs shadow-2xs btn-press">+0.1</button>
+              <button type="button" onclick="adjustNumber('bodyWeight', 0.5, 1)" class="w-11 h-11 rounded-xl bg-white border border-oat-200 text-rosewarm-600 font-bold text-xs shadow-2xs btn-press">+0.5</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-espresso-700">體脂率 (%)</label>
+            <input type="number" step="0.1" inputmode="decimal" id="bodyFat" placeholder="選填" class="mt-1 w-full rounded-xl border border-oat-200 bg-oat-50/60 px-2.5 py-2.5 text-sm text-center focus:outline-none focus:border-rosewarm-400" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-espresso-700">腰圍 (cm)</label>
+            <input type="number" step="0.1" inputmode="decimal" id="bodyWaist" placeholder="選填" class="mt-1 w-full rounded-xl border border-oat-200 bg-oat-50/60 px-2.5 py-2.5 text-sm text-center focus:outline-none focus:border-rosewarm-400" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-espresso-700">臀圍 (cm)</label>
+            <input type="number" step="0.1" inputmode="decimal" id="bodyHip" placeholder="選填" class="mt-1 w-full rounded-xl border border-oat-200 bg-oat-50/60 px-2.5 py-2.5 text-sm text-center focus:outline-none focus:border-rosewarm-400" />
+          </div>
+        </div>
+
+        <!-- 24 小時制日期＋時間選擇器 -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center">
+            <label class="text-xs font-semibold text-espresso-700">紀錄時間（24 小時制）</label>
+            <div class="flex gap-1">
+              <button type="button" onclick="shiftPickerMinutes('body', -15)" class="px-2 py-1 rounded-lg bg-oat-100 text-espresso-700 text-[11px] font-medium btn-press">-15分</button>
+              <button type="button" onclick="setPickerNow('body', true)" class="px-2.5 py-1 rounded-lg bg-rosewarm-50 text-rosewarm-700 text-[11px] font-bold btn-press">現在</button>
+            </div>
+          </div>
+          <div id="picker-body" class="grid grid-cols-[1fr_auto_auto] gap-1.5 items-center"></div>
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold text-espresso-700">備註（選填）</label>
+          <input type="text" id="bodyNote" placeholder="如：晨起空腹測量、昨晚吃較鹹微水腫..." class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2.5 text-sm" />
+        </div>
+
+        <button type="button" onclick="submitBodyRecord()" class="w-full py-3.5 rounded-xl bg-rosewarm-500 hover:bg-rosewarm-600 text-white font-bold text-base shadow-md shadow-rosewarm-200/70 btn-press">
+          儲存身材與體態紀錄
+        </button>
+        <p class="text-[11px] text-espresso-600/80 text-center">💡 早上起床如廁後空腹量最準確；腰臀圍每兩週量一次即可</p>
+      </div>
+
       <!-- 體態變化趨勢摘要卡 -->
       <div class="bg-white rounded-2xl p-4 shadow-xs border border-oat-200 space-y-3">
         <div class="flex items-start justify-between gap-2">
@@ -200,70 +265,16 @@
 
         <!-- 每週平均折疊表 -->
         <details id="weeklyAvgDetails" class="hidden pt-1 border-t border-oat-100">
-          <summary class="text-xs font-bold text-rosewarm-700 cursor-pointer py-1 select-none">📅 查看每週平均體重變化</summary>
+          <summary class="text-xs font-bold text-rosewarm-700 cursor-pointer py-1.5 select-none">📅 查看每週平均體重變化</summary>
           <div id="weeklyAvgTable" class="mt-2 overflow-x-auto"></div>
         </details>
-      </div>
-
-      <!-- 體態輸入表單 -->
-      <div class="bg-white rounded-2xl p-4 shadow-xs border border-oat-200 space-y-4">
-        <div class="space-y-2">
-          <div class="flex justify-between items-center">
-            <label class="text-xs font-bold text-espresso-700">體重 (kg)</label>
-            <span class="text-[11px] text-espresso-600">單手快速微調</span>
-          </div>
-          <div class="flex items-center justify-between bg-rosewarm-50/70 rounded-2xl p-3 border border-rosewarm-100">
-            <div class="flex gap-1.5">
-              <button type="button" onclick="adjustNumber('bodyWeight', -0.5, 1)" class="w-11 h-11 rounded-xl bg-white border border-oat-200 text-espresso-700 font-bold text-xs shadow-2xs btn-press">-0.5</button>
-              <button type="button" onclick="adjustNumber('bodyWeight', -0.1, 1)" class="w-11 h-11 rounded-xl bg-white border border-oat-200 text-espresso-700 font-bold text-xs shadow-2xs btn-press">-0.1</button>
-            </div>
-            <div class="text-center">
-              <input type="number" step="0.1" id="bodyWeight" placeholder="55.0" class="w-20 text-center text-2xl font-bold text-rosewarm-700 bg-transparent focus:outline-none" />
-              <span class="text-xs text-espresso-600 font-medium">kg</span>
-            </div>
-            <div class="flex gap-1.5">
-              <button type="button" onclick="adjustNumber('bodyWeight', 0.1, 1)" class="w-11 h-11 rounded-xl bg-white border border-oat-200 text-rosewarm-600 font-bold text-xs shadow-2xs btn-press">+0.1</button>
-              <button type="button" onclick="adjustNumber('bodyWeight', 0.5, 1)" class="w-11 h-11 rounded-xl bg-white border border-oat-200 text-rosewarm-600 font-bold text-xs shadow-2xs btn-press">+0.5</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2.5">
-          <div>
-            <label class="text-xs font-semibold text-espresso-700">體脂率 (%)</label>
-            <input type="number" step="0.1" id="bodyFat" placeholder="如 28.5" class="mt-1 w-full rounded-xl border border-oat-200 bg-oat-50/60 px-2.5 py-2.5 text-sm text-center focus:outline-none focus:border-rosewarm-400" />
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-espresso-700">腰圍 (cm)</label>
-            <input type="number" step="0.1" id="bodyWaist" placeholder="如 74.0" class="mt-1 w-full rounded-xl border border-oat-200 bg-oat-50/60 px-2.5 py-2.5 text-sm text-center focus:outline-none focus:border-rosewarm-400" />
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-espresso-700">臀圍 (cm)</label>
-            <input type="number" step="0.1" id="bodyHip" placeholder="如 94.0" class="mt-1 w-full rounded-xl border border-oat-200 bg-oat-50/60 px-2.5 py-2.5 text-sm text-center focus:outline-none focus:border-rosewarm-400" />
-          </div>
-        </div>
-
-        <div class="space-y-3">
-          <div>
-            <label class="text-xs font-semibold text-espresso-700">紀錄時間</label>
-            <input type="datetime-local" id="bodyTime" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2 text-sm bg-oat-50" />
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-espresso-700">備註（選填）</label>
-            <input type="text" id="bodyNote" placeholder="如：晨起空腹測量、昨晚吃較鹹微水腫..." class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2.5 text-sm" />
-          </div>
-        </div>
-
-        <button type="button" onclick="submitBodyRecord()" class="w-full py-3.5 rounded-xl bg-rosewarm-500 hover:bg-rosewarm-600 text-white font-bold text-base shadow-md shadow-rosewarm-200/70 btn-press">
-          儲存身材與體態紀錄
-        </button>
       </div>
 
       <!-- 最近 3 筆體態預覽 -->
       <div class="bg-white rounded-2xl p-3.5 shadow-2xs border border-oat-200 space-y-2">
         <div class="flex justify-between items-center">
           <span class="text-xs font-bold text-espresso-700">最近 3 筆體態紀錄</span>
-          <button type="button" onclick="switchTab('history')" class="text-[11px] text-rosewarm-600 font-medium">查看全部或修改 →</button>
+          <button type="button" onclick="switchTab('history')" class="py-1.5 px-2 text-xs text-rosewarm-600 font-semibold">查看全部或修改 →</button>
         </div>
         <div id="miniBodyList" class="space-y-1.5 text-xs text-espresso-600"></div>
       </div>
@@ -271,19 +282,19 @@
 
     <!-- ==================== 2. 身體恢復與作息 ==================== -->
     <section id="view-recovery" class="hidden space-y-4">
-      <!-- 單手飲水快捷打卡卡 -->
+      <!-- 單手飲水快捷打卡卡（統一按鈕風格，避免誤判預選；單行顯示目標） -->
       <div class="bg-white rounded-2xl p-4 shadow-xs border border-sage-100 space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
             <h2 class="text-sm font-bold text-espresso-800">💧 今日飲水快捷打卡</h2>
-            <p class="text-[11px] text-espresso-600 mt-0.5">點擊一次即累加今日飲水（預設目標 <span id="waterGoalLabel">2500</span> ml）</p>
+            <p class="text-[11px] text-espresso-600 mt-0.5">點一下立即累計（目標 <span id="waterGoalLabel">2500</span> ml）</p>
           </div>
-          <span id="waterCardTotal" class="text-sm font-bold text-sage-700 bg-sage-50 px-2.5 py-1 rounded-full border border-sage-100">0 ml</span>
+          <span id="waterCardTotal" class="text-xs font-bold text-sage-700 bg-sage-50 px-2.5 py-1 rounded-full border border-sage-100 whitespace-nowrap shrink-0">0 / 2500 ml</span>
         </div>
         <div class="grid grid-cols-3 gap-2">
-          <button type="button" onclick="quickAddWater(250)" class="py-2.5 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-700 border border-sage-100 font-bold text-sm btn-press">+250 ml</button>
-          <button type="button" onclick="quickAddWater(350)" class="py-2.5 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-700 border border-sage-100 font-bold text-sm btn-press">+350 ml</button>
-          <button type="button" onclick="quickAddWater(500)" class="py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white font-bold text-sm shadow-xs btn-press">+500 ml</button>
+          <button type="button" onclick="quickAddWater(250)" class="py-2.5 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-700 border border-sage-200 font-bold text-sm btn-press">+250 ml</button>
+          <button type="button" onclick="quickAddWater(350)" class="py-2.5 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-700 border border-sage-200 font-bold text-sm btn-press">+350 ml</button>
+          <button type="button" onclick="quickAddWater(500)" class="py-2.5 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-700 border border-sage-200 font-bold text-sm btn-press">+500 ml</button>
         </div>
       </div>
 
@@ -296,18 +307,18 @@
             <span class="text-[11px] text-espresso-600">可含日間補眠</span>
           </div>
           <div class="flex items-center justify-between bg-oat-50 rounded-2xl p-2.5 border border-oat-200">
-            <button type="button" onclick="adjustNumber('sleepHours', -0.5, 1)" class="w-11 h-10 rounded-xl bg-white border border-oat-200 text-espresso-700 font-bold text-xs btn-press">-0.5</button>
-            <div class="text-center">
-              <input type="number" step="0.5" min="0" max="24" id="sleepHours" value="6.5" class="w-16 text-center text-2xl font-bold text-espresso-800 bg-transparent focus:outline-none" />
+            <button type="button" onclick="adjustNumber('sleepHours', -0.5, 1)" class="w-11 h-11 rounded-xl bg-white border border-oat-200 text-espresso-700 font-bold text-xs btn-press">-0.5</button>
+            <div class="flex items-baseline justify-center gap-0.5">
+              <input type="number" step="0.5" min="0" max="24" inputmode="decimal" id="sleepHours" value="6.5" class="w-16 text-center text-2xl font-bold text-espresso-800 bg-transparent focus:outline-none" />
               <span class="text-xs text-espresso-600 font-medium">小時</span>
             </div>
-            <button type="button" onclick="adjustNumber('sleepHours', 0.5, 1)" class="w-11 h-10 rounded-xl bg-white border border-oat-200 text-rosewarm-600 font-bold text-xs btn-press">+0.5</button>
+            <button type="button" onclick="adjustNumber('sleepHours', 0.5, 1)" class="w-11 h-11 rounded-xl bg-white border border-oat-200 text-rosewarm-600 font-bold text-xs btn-press">+0.5</button>
           </div>
           <div class="grid grid-cols-4 gap-1.5" id="sleepQualityGroup">
-            <button type="button" onclick="setSleepQuality('熟睡充飽')" data-val="熟睡充飽" class="py-2 rounded-xl border text-xs chip-idle btn-press">熟睡充飽</button>
-            <button type="button" onclick="setSleepQuality('普通')" data-val="普通" class="py-2 rounded-xl border-2 text-xs chip-active btn-press">普通</button>
-            <button type="button" onclick="setSleepQuality('淺眠易醒')" data-val="淺眠易醒" class="py-2 rounded-xl border text-xs chip-idle btn-press">淺眠易醒</button>
-            <button type="button" onclick="setSleepQuality('嚴重不足')" data-val="嚴重不足" class="py-2 rounded-xl border text-xs chip-idle btn-press">嚴重不足</button>
+            <button type="button" onclick="setSleepQuality('熟睡充飽')" data-val="熟睡充飽" class="py-2.5 rounded-xl border text-xs chip-idle btn-press">熟睡充飽</button>
+            <button type="button" onclick="setSleepQuality('普通')" data-val="普通" class="py-2.5 rounded-xl border-2 text-xs chip-active btn-press">普通</button>
+            <button type="button" onclick="setSleepQuality('淺眠易醒')" data-val="淺眠易醒" class="py-2.5 rounded-xl border text-xs chip-idle btn-press">淺眠易醒</button>
+            <button type="button" onclick="setSleepQuality('嚴重不足')" data-val="嚴重不足" class="py-2.5 rounded-xl border text-xs chip-idle btn-press">嚴重不足</button>
           </div>
         </div>
 
@@ -347,31 +358,37 @@
             <label class="text-xs font-bold text-espresso-700">🧘‍♀️ 產後運動 / 凱格爾打卡（可複選）</label>
             <span class="text-[11px] text-espresso-600">完成就點一下</span>
           </div>
-          <div class="flex flex-wrap gap-1.5" id="exerciseChipGroup"></div>
+          <div class="flex flex-wrap gap-2" id="exerciseChipGroup"></div>
         </div>
 
         <!-- 每日補品一鍵勾選 -->
         <div class="pt-3 border-t border-oat-100 space-y-2">
           <div class="flex justify-between items-center">
             <label class="text-xs font-bold text-espresso-700">💊 每日補品紀錄（可複選）</label>
-            <button type="button" onclick="openSettings()" class="text-[11px] text-rosewarm-600 underline">自訂清單</button>
+            <button type="button" onclick="openSettings()" class="py-1 px-2 text-xs text-rosewarm-600 underline font-medium">自訂清單</button>
           </div>
-          <div class="flex flex-wrap gap-1.5" id="supplementChipGroup"></div>
-          <input type="text" id="extraSupplement" placeholder="其他補品或中藥調理（選填，如：黑豆水、滴雞精）" class="w-full rounded-xl border border-oat-200 px-3 py-2 text-xs bg-oat-50/50" />
+          <div class="flex flex-wrap gap-2" id="supplementChipGroup"></div>
+          <input type="text" id="extraSupplement" placeholder="其他補品或中藥調理（選填，如：黑豆水、滴雞精）" class="w-full rounded-xl border border-oat-200 px-3 py-2.5 text-xs bg-oat-50/50" />
         </div>
 
-        <!-- 附帶飲水 + 時間 + 身體狀況備忘 -->
+        <!-- 24 小時制時間 + 附帶飲水 + 備忘 -->
         <div class="pt-3 border-t border-oat-100 space-y-3">
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="text-xs font-semibold text-espresso-700">此次同步計入飲水 (ml)</label>
-              <input type="number" step="50" min="0" id="recoveryWater" value="0" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2 text-sm bg-oat-50" />
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label class="text-xs font-semibold text-espresso-700">紀錄時間（24 小時制）</label>
+              <div class="flex gap-1">
+                <button type="button" onclick="shiftPickerMinutes('recovery', -15)" class="px-2 py-1 rounded-lg bg-oat-100 text-espresso-700 text-[11px] font-medium btn-press">-15分</button>
+                <button type="button" onclick="setPickerNow('recovery', true)" class="px-2.5 py-1 rounded-lg bg-rosewarm-50 text-rosewarm-700 text-[11px] font-bold btn-press">現在</button>
+              </div>
             </div>
-            <div>
-              <label class="text-xs font-semibold text-espresso-700">紀錄時間</label>
-              <input type="datetime-local" id="recoveryTime" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2 text-xs bg-oat-50" />
-            </div>
+            <div id="picker-recovery" class="grid grid-cols-[1fr_auto_auto] gap-1.5 items-center"></div>
           </div>
+
+          <div>
+            <label class="text-xs font-semibold text-espresso-700">此次同步計入飲水 (ml，若已用上方打卡留 0)</label>
+            <input type="number" step="50" min="0" inputmode="numeric" id="recoveryWater" value="0" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2.5 text-sm bg-oat-50" />
+          </div>
+
           <div>
             <label class="text-xs font-semibold text-espresso-700">身體狀況備忘（選填）</label>
             <textarea id="recoveryNote" rows="2" placeholder="記錄今天身體的感受（如：抱轉轉久了右肩偏緊、洗完熱水澡舒服很多...）" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2 text-sm resize-none"></textarea>
@@ -389,7 +406,7 @@
       <div class="bg-gradient-to-br from-rosewarm-500 to-milk-700 rounded-2xl p-4 text-white shadow-md space-y-3">
         <div>
           <h2 class="font-bold text-base">💌 顧問討論摘要（一鍵貼給 Gemini）</h2>
-          <p class="text-xs text-rosewarm-50/90 mt-0.5">自動整理體態曲線、睡眠品質、腰背痠痛、情緒疲勞、運動與飲水補品紀錄</p>
+          <p class="text-xs text-rosewarm-50/90 mt-0.5">自動整理體態曲線、BMI、每週變化、睡眠品質、腰背痠痛、情緒疲勞、運動與飲水補品紀錄</p>
         </div>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" onclick="copyMomReport(7)" class="py-2.5 px-3 rounded-xl bg-white text-rosewarm-700 font-bold text-xs shadow-sm btn-press">
@@ -408,15 +425,15 @@
           <span id="historyCountBadge" class="text-[11px] bg-oat-100 text-espresso-700 px-2.5 py-0.5 rounded-full font-medium">共 0 筆</span>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <select id="dateFilter" onchange="onDateFilterChange()" class="text-xs border border-oat-200 rounded-xl px-2.5 py-2 bg-oat-50 text-espresso-700 font-medium">
-            <option value="all">📅 全部日期</option>
+          <select id="dateFilter" onchange="onDateFilterChange()" class="text-xs border border-oat-200 rounded-xl px-2.5 py-2.5 bg-oat-50 text-espresso-700 font-medium">
+            <option value="30days" selected>📅 近 30 天</option>
+            <option value="7days">📅 近 7 天</option>
             <option value="today">📅 今天</option>
             <option value="yesterday">📅 昨天</option>
-            <option value="7days">📅 近 7 天</option>
-            <option value="30days">📅 近 30 天</option>
+            <option value="all">📅 全部日期</option>
             <option value="custom">🗓️ 指定單日</option>
           </select>
-          <select id="historyFilter" onchange="renderHistory()" class="text-xs border border-oat-200 rounded-xl px-2.5 py-2 bg-oat-50 text-espresso-700 font-medium">
+          <select id="historyFilter" onchange="renderHistory()" class="text-xs border border-oat-200 rounded-xl px-2.5 py-2.5 bg-oat-50 text-espresso-700 font-medium">
             <option value="all">🗂️ 全部類別</option>
             <option value="body">🌸 身材與體態</option>
             <option value="recovery">🫧 恢復與作息</option>
@@ -424,11 +441,11 @@
           </select>
         </div>
         <div id="customDateWrap" class="hidden">
-          <input type="date" id="customDateInput" onchange="renderHistory()" class="w-full text-xs border border-oat-200 rounded-xl px-3 py-2 bg-oat-50 text-espresso-700" />
+          <input type="date" id="customDateInput" onchange="renderHistory()" class="w-full text-xs border border-oat-200 rounded-xl px-3 py-2.5 bg-oat-50 text-espresso-700" />
         </div>
       </div>
 
-      <div id="timelineList" class="space-y-2.5">
+      <div id="timelineList" class="space-y-3">
         <div class="text-center text-xs text-espresso-600 py-8">正在載入紀錄...</div>
       </div>
     </section>
@@ -440,12 +457,12 @@
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl max-h-[88vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b border-oat-100 pb-3">
         <h3 class="font-bold text-base text-espresso-800" id="editModalTitle">✏️ 修改紀錄</h3>
-        <button type="button" onclick="closeEditModal()" class="text-espresso-600 hover:text-espresso-800">✕</button>
+        <button type="button" onclick="closeEditModal()" class="w-9 h-9 rounded-full bg-oat-100 text-espresso-600 flex items-center justify-center">✕</button>
       </div>
       <div id="editModalFields" class="space-y-3 text-xs"></div>
       <div class="flex gap-2 pt-2">
-        <button type="button" onclick="closeEditModal()" class="w-1/3 py-2.5 rounded-xl bg-oat-100 text-espresso-700 font-bold text-sm">取消</button>
-        <button type="button" onclick="confirmEditSave()" class="w-2/3 py-2.5 rounded-xl bg-rosewarm-500 text-white font-bold text-sm">儲存修改</button>
+        <button type="button" onclick="closeEditModal()" class="w-1/3 py-3 rounded-xl bg-oat-100 text-espresso-700 font-bold text-sm">取消</button>
+        <button type="button" onclick="confirmEditSave()" class="w-2/3 py-3 rounded-xl bg-rosewarm-500 text-white font-bold text-sm">儲存修改</button>
       </div>
     </div>
   </div>
@@ -455,42 +472,45 @@
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl max-h-[88vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b border-oat-100 pb-3">
         <h3 class="font-bold text-base text-espresso-800">⚙️ 個人化與雲端設定</h3>
-        <button type="button" onclick="closeSettings()" class="text-espresso-600 hover:text-espresso-800">✕</button>
+        <button type="button" onclick="closeSettings()" class="w-9 h-9 rounded-full bg-oat-100 text-espresso-600 flex items-center justify-center">✕</button>
       </div>
 
       <div class="space-y-3.5 text-xs">
         <div class="grid grid-cols-3 gap-2">
           <div>
             <label class="font-semibold text-espresso-700">身高 (cm)</label>
-            <input type="number" step="0.1" id="cfgHeightCm" value="162.9" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2 text-sm bg-oat-50" />
+            <input type="number" step="0.1" id="cfgHeightCm" value="162.9" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2.5 text-sm bg-oat-50" />
           </div>
           <div>
             <label class="font-semibold text-espresso-700">目標體重 (kg)</label>
-            <input type="number" step="0.1" id="cfgTargetWeight" placeholder="如 55.0" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2 text-sm bg-oat-50" />
+            <input type="number" step="0.1" id="cfgTargetWeight" placeholder="如 55.0" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2.5 text-sm bg-oat-50" />
           </div>
           <div>
             <label class="font-semibold text-espresso-700">飲水目標 (ml)</label>
-            <input type="number" step="100" id="cfgWaterGoal" value="2500" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2 text-sm bg-oat-50" />
+            <input type="number" step="100" id="cfgWaterGoal" value="2500" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2.5 text-sm bg-oat-50" />
           </div>
         </div>
 
         <div>
           <label class="font-semibold text-espresso-700">常用補品快捷清單（以逗號分隔）</label>
-          <input type="text" id="cfgSupplements" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2 text-xs bg-oat-50" />
+          <input type="text" id="cfgSupplements" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2.5 text-xs bg-oat-50" />
         </div>
 
-        <div>
-          <div class="flex justify-between items-center">
-            <label class="font-semibold text-espresso-700">雲端同步 API 網址 (Google Apps Script /exec)</label>
-            <button type="button" onclick="resetDefaultApiUrl()" class="text-[11px] text-rosewarm-600 underline">恢復預設</button>
+        <details class="pt-2 border-t border-oat-100">
+          <summary class="font-semibold text-espresso-600 cursor-pointer py-1 select-none">🔧 進階設定（雲端 API 網址）</summary>
+          <div class="mt-2 space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="text-[11px] text-espresso-600">Google Apps Script /exec</span>
+              <button type="button" onclick="resetDefaultApiUrl()" class="py-1 px-2 text-[11px] text-rosewarm-600 underline font-medium">恢復預設</button>
+            </div>
+            <input type="text" id="cfgApiUrl" placeholder="貼上部署後的 https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-oat-200 px-3 py-2 text-[11px] bg-oat-50 text-espresso-700" />
+            <p class="text-[10px] text-espresso-600">已內建您的專屬試算表同步網址，開啟即可跨裝置自動同步。</p>
           </div>
-          <input type="text" id="cfgApiUrl" placeholder="貼上部署後的 https://script.google.com/macros/s/.../exec" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2 text-[11px] bg-oat-50 text-espresso-700" />
-          <p class="text-[10px] text-espresso-600 mt-1">已內建您的專屬試算表同步網址，開啟即可跨裝置自動同步。</p>
-        </div>
+        </details>
       </div>
 
       <div class="flex gap-2 pt-2">
-        <button type="button" onclick="saveSettings()" class="w-full py-2.5 rounded-xl bg-rosewarm-500 hover:bg-rosewarm-600 text-white font-bold text-sm">儲存設定</button>
+        <button type="button" onclick="saveSettings()" class="w-full py-3 rounded-xl bg-rosewarm-500 hover:bg-rosewarm-600 text-white font-bold text-sm">儲存設定</button>
       </div>
     </div>
   </div>
@@ -499,9 +519,10 @@
   <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-espresso-800 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg max-w-[90vw] text-center"></div>
 
   <script>
-    // 已綁定《Janine 產後照護紀錄》Google Apps Script 雙向同步端點
     const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbzQkrc8uDjj4Za4wx_aLcThOGjmeG5W0wN5EboFkkyIkkOF_7UnvOKui120rb5Hh_D9Uw/exec";
     const REQUEST_TIMEOUT_MS = 8000;
+    const DEFAULT_HEIGHT_CM = 162.9;
+    const DEFAULT_TARGET_WEIGHT = "55.0";
 
     const DEFAULT_SUPPLEMENTS = ["卵磷脂", "鈣", "鐵 / 綜合維他命", "魚油 / DHA", "膠原蛋白"];
     const EXERCISE_OPTIONS = ["凱格爾運動", "骨盆底肌修復", "腹直肌核心", "伸展瑜珈", "散步快走"];
@@ -529,9 +550,6 @@
       return list.length ? list : [...DEFAULT_SUPPLEMENTS];
     }
 
-    const DEFAULT_HEIGHT_CM = 162.9;
-    const DEFAULT_TARGET_WEIGHT = "55.0";
-
     let appState = {
       apiUrl: (localStorage.getItem("mom_api_url") || DEFAULT_API_URL).trim(),
       heightCm: parseFloat(localStorage.getItem("mom_height_cm") || String(DEFAULT_HEIGHT_CM)) || DEFAULT_HEIGHT_CM,
@@ -545,6 +563,9 @@
       selectedSupplements: new Set(),
       editingItem: null,
       isMutating: false,
+      weightManuallyEdited: false,
+      lastVisibleAt: Date.now(),
+      touchedPickers: {},
       records: {
         "身材與體態": [],
         "恢復與作息": []
@@ -560,9 +581,12 @@
         .replace(/'/g, "&#39;");
     }
 
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
     function getLocalDateTimeString(dateObj = new Date()) {
-      const offset = dateObj.getTimezoneOffset() * 60000;
-      return new Date(dateObj.getTime() - offset).toISOString().slice(0, 16);
+      return `${dateObj.getFullYear()}-${pad2(dateObj.getMonth() + 1)}-${pad2(dateObj.getDate())}T${pad2(dateObj.getHours())}:${pad2(dateObj.getMinutes())}`;
     }
 
     function parseDateSafe(str) {
@@ -586,10 +610,85 @@
         if (!isNaN(d.getTime())) return getLocalDateTimeString(d).replace("T", " ");
       }
       const m = raw.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})[T\s](\d{1,2}):(\d{1,2})/);
-      if (m) {
-        return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")} ${m[4].padStart(2, "0")}:${m[5].padStart(2, "0")}`;
-      }
+      if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")} ${m[4].padStart(2, "0")}:${m[5].padStart(2, "0")}`;
       return raw;
+    }
+
+    // ==================== 24 小時制日期＋時間選擇元件 ====================
+    function build24hPickerHtml(prefix, dateObj = new Date()) {
+      const ymd = `${dateObj.getFullYear()}-${pad2(dateObj.getMonth() + 1)}-${pad2(dateObj.getDate())}`;
+      const hh = pad2(dateObj.getHours());
+      const mm = pad2(dateObj.getMinutes());
+      const hourOpts = Array.from({ length: 24 }, (_, i) => {
+        const v = pad2(i);
+        return `<option value="${v}" ${v === hh ? "selected" : ""}>${v} 時</option>`;
+      }).join("");
+      const minOpts = Array.from({ length: 60 }, (_, i) => {
+        const v = pad2(i);
+        return `<option value="${v}" ${v === mm ? "selected" : ""}>${v} 分</option>`;
+      }).join("");
+      return `
+        <input type="date" id="${prefix}_date" value="${ymd}" onchange="markPickerTouched('${prefix}')" class="rounded-xl border border-oat-200 px-2.5 py-2.5 text-sm bg-oat-50 font-medium text-espresso-700 min-w-0" />
+        <select id="${prefix}_hour" onchange="markPickerTouched('${prefix}')" aria-label="24小時制小時" class="rounded-xl border border-oat-200 px-2 py-2.5 text-sm bg-oat-50 font-bold text-rosewarm-700">
+          ${hourOpts}
+        </select>
+        <select id="${prefix}_min" onchange="markPickerTouched('${prefix}')" aria-label="分鐘" class="rounded-xl border border-oat-200 px-2 py-2.5 text-sm bg-oat-50 font-bold text-rosewarm-700">
+          ${minOpts}
+        </select>
+      `;
+    }
+
+    function initAll24hPickers() {
+      const now = new Date();
+      ["body", "recovery"].forEach(prefix => {
+        const el = document.getElementById("picker-" + prefix);
+        if (el) el.innerHTML = build24hPickerHtml(prefix, now);
+      });
+      document.getElementById("customDateInput").value = getLocalDateTimeString(now).slice(0, 10);
+    }
+
+    function markPickerTouched(prefix) {
+      appState.touchedPickers[prefix] = true;
+    }
+
+    function setPickerDate(prefix, dateObj, clearTouched = false) {
+      const dEl = document.getElementById(prefix + "_date");
+      const hEl = document.getElementById(prefix + "_hour");
+      const mEl = document.getElementById(prefix + "_min");
+      if (!dEl || !hEl || !mEl) return;
+      dEl.value = `${dateObj.getFullYear()}-${pad2(dateObj.getMonth() + 1)}-${pad2(dateObj.getDate())}`;
+      hEl.value = pad2(dateObj.getHours());
+      mEl.value = pad2(dateObj.getMinutes());
+      if (clearTouched) appState.touchedPickers[prefix] = false;
+    }
+
+    function setPickerNow(prefix, notify = false) {
+      setPickerDate(prefix, new Date(), true);
+      if (notify) showToast("已更新為目前時間");
+    }
+
+    function getPickerValue(prefix) {
+      const dEl = document.getElementById(prefix + "_date");
+      const hEl = document.getElementById(prefix + "_hour");
+      const mEl = document.getElementById(prefix + "_min");
+      if (!dEl || !hEl || !mEl) return getLocalDateTimeString().replace("T", " ");
+      return `${dEl.value} ${hEl.value}:${mEl.value}`;
+    }
+
+    function shiftPickerMinutes(prefix, deltaMins) {
+      const cur = parseDateSafe(getPickerValue(prefix)) || new Date();
+      const next = new Date(cur.getTime() + deltaMins * 60000);
+      setPickerDate(prefix, next, false);
+      appState.touchedPickers[prefix] = true;
+    }
+
+    function refreshAllPickersToNow(force = false) {
+      const now = new Date();
+      ["body", "recovery"].forEach(prefix => {
+        if (force || !appState.touchedPickers[prefix]) {
+          setPickerDate(prefix, now, force);
+        }
+      });
     }
 
     function normalizeCloudData(rawData) {
@@ -608,20 +707,14 @@
       return clean;
     }
 
-    function resetAllTimeInputs() {
-      const nowStr = getLocalDateTimeString();
-      document.getElementById("bodyTime").value = nowStr;
-      document.getElementById("recoveryTime").value = nowStr;
-      document.getElementById("customDateInput").value = nowStr.slice(0, 10);
-    }
-
     function adjustNumber(inputId, delta, decimals = 1) {
       const el = document.getElementById(inputId);
-      const fallback = inputId === "bodyWeight" ? 55.0 : 6.0;
+      const fallback = inputId === "bodyWeight" ? 61.5 : 6.0;
       let val = parseFloat(el.value);
       if (isNaN(val)) val = fallback;
       val = Math.max(0, +(val + delta).toFixed(decimals));
       el.value = val.toFixed(decimals);
+      if (inputId === "bodyWeight") appState.weightManuallyEdited = true;
     }
 
     function switchTab(tab) {
@@ -631,6 +724,7 @@
       });
       document.getElementById("view-" + tab).classList.remove("hidden");
       document.getElementById("tab-" + tab).classList.add("tab-active");
+      refreshAllPickersToNow(false);
       if (tab === "history") renderHistory();
     }
 
@@ -639,7 +733,7 @@
       appState.sleepQuality = val;
       document.querySelectorAll("#sleepQualityGroup button").forEach(btn => {
         const active = btn.dataset.val === val;
-        btn.className = `py-2 rounded-xl text-xs btn-press ${active ? "border-2 chip-active" : "border chip-idle"}`;
+        btn.className = `py-2.5 rounded-xl text-xs btn-press ${active ? "border-2 chip-active" : "border chip-idle"}`;
       });
     }
 
@@ -667,7 +761,7 @@
         const active = appState.selectedExercises.has(item);
         return `
           <button type="button" onclick="toggleChip('exercise', '${escapeHtml(item)}')"
-            class="px-3 py-1.5 rounded-full text-xs border transition btn-press ${active ? "border-2 chip-active" : "chip-idle"}">
+            class="px-3.5 py-2 rounded-full text-xs border transition btn-press ${active ? "border-2 chip-active" : "chip-idle"}">
             ${active ? "✓ " : ""}${escapeHtml(item)}
           </button>
         `;
@@ -680,7 +774,7 @@
         const active = appState.selectedSupplements.has(item);
         return `
           <button type="button" onclick="toggleChip('supplement', '${escapeHtml(item)}')"
-            class="px-3 py-1.5 rounded-full text-xs border transition btn-press ${active ? "border-2 chip-active" : "chip-idle"}">
+            class="px-3.5 py-2 rounded-full text-xs border transition btn-press ${active ? "border-2 chip-active" : "chip-idle"}">
             ${active ? "✓ " : ""}${escapeHtml(item)}
           </button>
         `;
@@ -702,7 +796,7 @@
       const fat = document.getElementById("bodyFat").value.trim();
       const waist = document.getElementById("bodyWaist").value.trim();
       const hip = document.getElementById("bodyHip").value.trim();
-      const time = document.getElementById("bodyTime").value.replace("T", " ");
+      const time = getPickerValue("body");
       const note = document.getElementById("bodyNote").value.trim();
 
       if (!weight && !fat && !waist && !hip) {
@@ -720,7 +814,8 @@
       };
 
       document.getElementById("bodyNote").value = "";
-      resetAllTimeInputs();
+      appState.weightManuallyEdited = false;
+      setPickerNow("body", false);
       await sendCloudMutation("身材與體態", "create", record);
     }
 
@@ -746,7 +841,7 @@
       if (appState.isMutating) return;
       const sleepHours = document.getElementById("sleepHours").value.trim();
       const water = parseInt(document.getElementById("recoveryWater").value || "0", 10) || 0;
-      const time = document.getElementById("recoveryTime").value.replace("T", " ");
+      const time = getPickerValue("recovery");
       const note = document.getElementById("recoveryNote").value.trim();
       const extraSup = document.getElementById("extraSupplement").value.trim();
 
@@ -775,12 +870,12 @@
       document.getElementById("extraSupplement").value = "";
       document.getElementById("recoveryWater").value = "0";
       document.getElementById("recoveryNote").value = "";
-      resetAllTimeInputs();
+      setPickerNow("recovery", false);
 
       await sendCloudMutation("恢復與作息", "create", record);
     }
 
-    // ==================== 雲端雙向同步（含 CORS / 302 / 8 秒逾時保護） ====================
+    // ==================== 雲端雙向同步 ====================
     async function fetchJsonWithTimeout(url, options = {}, timeoutMs = REQUEST_TIMEOUT_MS) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -811,7 +906,7 @@
     function setSyncBadge(state, text) {
       const dot = document.getElementById("syncDot");
       const label = document.getElementById("syncStatusText");
-      dot.className = "w-2 h-2 rounded-full " + (
+      dot.className = "w-2 h-2 rounded-full shrink-0 " + (
         state === "ok" ? "bg-sage-600" :
         state === "local" ? "bg-milk-500" :
         state === "loading" ? "bg-amber-400 animate-pulse" : "bg-red-500"
@@ -822,9 +917,7 @@
     function loadLocalCache() {
       const cached = localStorage.getItem("mom_cached_records");
       if (cached) {
-        try {
-          appState.records = normalizeCloudData(JSON.parse(cached));
-        } catch (_) {}
+        try { appState.records = normalizeCloudData(JSON.parse(cached)); } catch (_) {}
       }
     }
 
@@ -841,8 +934,8 @@
     }
 
     function prefillLatestWeight() {
+      if (appState.weightManuallyEdited) return;
       const input = document.getElementById("bodyWeight");
-      if (input.value) return;
       const sorted = getSortedBodyRecords().filter(r => r["體重(kg)"] !== "" && r["體重(kg)"] != null);
       if (sorted.length > 0) {
         input.value = parseFloat(sorted[0]["體重(kg)"]).toFixed(1);
@@ -864,9 +957,7 @@
 
       try {
         const sep = appState.apiUrl.includes("?") ? "&" : "?";
-        const json = await fetchJsonWithTimeout(`${appState.apiUrl}${sep}t=${Date.now()}`, {
-          method: "GET"
-        });
+        const json = await fetchJsonWithTimeout(`${appState.apiUrl}${sep}t=${Date.now()}`, { method: "GET" });
         if (json && json.status === "success" && json.data) {
           appState.records = normalizeCloudData(json.data);
           saveLocalCache();
@@ -908,7 +999,6 @@
       saveLocalCache();
       refreshAllViews();
 
-      // 若尚未綁定雲端網址，直接本機完成
       if (!appState.apiUrl) {
         const actionText = action === "create" ? "已儲存於本機" : action === "update" ? "修改已儲存於本機" : "已從本機刪除";
         showToast(`✅ ${actionText}！`);
@@ -959,7 +1049,6 @@
       const bodies = getSortedBodyRecords();
       const recoveries = getSortedRecoveryRecords();
 
-      // 最新體重 & 目標進度
       const latestWeightRec = bodies.find(r => r["體重(kg)"] !== "" && r["體重(kg)"] != null);
       const dashWeight = document.getElementById("dashWeight");
       const dashWeightGoal = document.getElementById("dashWeightGoal");
@@ -978,7 +1067,6 @@
         dashWeightGoal.innerText = appState.targetWeight ? `目標 ${appState.targetWeight} kg` : "尚未設定目標";
       }
 
-      // 今日飲水
       let todayWater = 0;
       recoveries.forEach(r => {
         if (normalizeTimeStr(r["時間"]).startsWith(todayPrefix)) {
@@ -991,7 +1079,6 @@
       document.getElementById("waterCardTotal").innerText = `${todayWater} / ${appState.waterGoal} ml`;
       document.getElementById("waterGoalLabel").innerText = appState.waterGoal;
 
-      // 今日恢復狀態
       const todayRec = recoveries.find(r => normalizeTimeStr(r["時間"]).startsWith(todayPrefix) && r["紀錄類型"] !== "飲水打卡");
       const dashRec = document.getElementById("dashRecovery");
       const dashRecSub = document.getElementById("dashRecoverySub");
@@ -1024,7 +1111,6 @@
       const hM = (appState.heightCm || DEFAULT_HEIGHT_CM) / 100;
       const bmi = hM > 0 ? +(latestW / (hM * hM)).toFixed(1) : null;
 
-      // 每週平均（以週日起分組）
       const weekMap = {};
       weightRecs.forEach(r => {
         const dStr = normalizeTimeStr(r["時間"]).slice(0, 10);
@@ -1048,13 +1134,11 @@
         };
       });
 
-      // 每週變化速率（整體線性趨勢 / 週，至少涵蓋 7 天時更有代表性）
       let weeklyRate = null;
       if (weightRecs.length >= 2) {
         const oldestDate = parseDateSafe(weightRecs[weightRecs.length - 1]["時間"]);
         const spanDays = oldestDate ? (latestDate - oldestDate) / 86400000 : 0;
         if (spanDays >= 5) {
-          // 比較近 7 日平均 vs 最早 7 日平均
           const earliestEnd = new Date(oldestDate.getTime() + 6 * 86400000);
           const earlyRecs = weightRecs.filter(r => (parseDateSafe(r["時間"]) || oldestDate) <= earliestEnd);
           const earlyAvg = earlyRecs.reduce((s, r) => s + parseFloat(r["體重(kg)"]), 0) / (earlyRecs.length || 1);
@@ -1084,12 +1168,10 @@
       document.getElementById("statLatestWeight").innerText = analytics ? analytics.latestW.toFixed(1) : "--";
       document.getElementById("stat7dAvgWeight").innerText = analytics ? analytics.avg7.toFixed(1) : "--";
       document.getElementById("statWeeklyRate").innerText = (analytics && analytics.weeklyRate !== null)
-        ? `${analytics.weeklyRate > 0 ? "+" : ""}${analytics.weeklyRate.toFixed(2)}`
-        : "--";
+        ? `${analytics.weeklyRate > 0 ? "+" : ""}${analytics.weeklyRate.toFixed(2)}` : "--";
       document.getElementById("statBmi").innerText = (analytics && analytics.bmi !== null) ? analytics.bmi.toFixed(1) : "--";
       document.getElementById("statDistGoal").innerText = (analytics && hasTarget)
-        ? (analytics.latestW <= targetNum ? "已達目標 🎉" : `距目標 ${(analytics.latestW - targetNum).toFixed(1)}kg`)
-        : "未設目標";
+        ? (analytics.latestW <= targetNum ? "已達目標 🎉" : `距目標 ${(analytics.latestW - targetNum).toFixed(1)}kg`) : "未設目標";
 
       document.getElementById("statLatestFat").innerText = fatRec ? parseFloat(fatRec["體脂率(%)"]).toFixed(1) : "--";
       document.getElementById("statLatestWaist").innerText = waistRec ? parseFloat(waistRec["腰圍(cm)"]).toFixed(1) : "--";
@@ -1131,7 +1213,6 @@
         banner.classList.add("hidden");
       }
 
-      // 每週平均表格
       const weekDetails = document.getElementById("weeklyAvgDetails");
       const weekTable = document.getElementById("weeklyAvgTable");
       if (analytics && analytics.weeks.length > 0) {
@@ -1164,7 +1245,6 @@
         weekDetails.classList.add("hidden");
       }
 
-      // SVG 走勢圖（近 25 筆，由舊到新，含目標體重虛線）
       const sparkWrap = document.getElementById("weightSparklineWrap");
       const sparkEl = document.getElementById("weightSparkline");
       if (weightRecs.length < 2) {
@@ -1173,7 +1253,7 @@
       }
 
       sparkWrap.classList.remove("hidden");
-      const pts = weightRecs.slice(0, 25).reverse().map(r => ({
+      const pts = weightRecs.slice(0, 30).reverse().map(r => ({
         w: parseFloat(r["體重(kg)"]),
         label: normalizeTimeStr(r["時間"]).slice(5, 10)
       }));
@@ -1245,6 +1325,17 @@
       const val = document.getElementById("dateFilter").value;
       document.getElementById("customDateWrap").classList.toggle("hidden", val !== "custom");
       renderHistory();
+    }
+
+    function formatDayHeaderLabel(dateStr) {
+      const todayStr = getLocalDateTimeString().slice(0, 10);
+      const yestStr = getLocalDateTimeString(new Date(Date.now() - 86400000)).slice(0, 10);
+      const weekNames = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
+      const d = parseDateSafe(dateStr + " 00:00");
+      const wk = d ? weekNames[d.getDay()] : "";
+      if (dateStr === todayStr) return `${dateStr.slice(5)} ${wk}（今天）`;
+      if (dateStr === yestStr) return `${dateStr.slice(5)} ${wk}（昨天）`;
+      return `${dateStr} ${wk}`;
     }
 
     function renderHistory() {
@@ -1347,26 +1438,45 @@
         return;
       }
 
-      container.innerHTML = combined.map(item => `
-        <div class="bg-white rounded-xl p-3.5 border border-oat-200 shadow-2xs flex justify-between items-start gap-2">
-          <div class="space-y-1.5 flex-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${item.badgeColor}">${escapeHtml(item.badge)}</span>
-              <span class="text-xs text-espresso-600">${escapeHtml(item.time.slice(0, 16))}</span>
+      const groups = [];
+      let curKey = null;
+      combined.forEach(item => {
+        const dayKey = item.time.slice(0, 10) || "未知日期";
+        if (dayKey !== curKey) {
+          curKey = dayKey;
+          groups.push({ day: dayKey, items: [] });
+        }
+        groups[groups.length - 1].items.push(item);
+      });
+
+      container.innerHTML = groups.map(g => `
+        <div class="space-y-2">
+          <div class="text-[11px] font-bold text-espresso-600 px-1 pt-1 flex items-center justify-between">
+            <span>📅 ${escapeHtml(formatDayHeaderLabel(g.day))}</span>
+            <span class="text-espresso-600/70 font-normal">${g.items.length} 筆</span>
+          </div>
+          ${g.items.map(item => `
+            <div class="bg-white rounded-xl p-3.5 border border-oat-200 shadow-2xs flex justify-between items-start gap-2">
+              <div class="space-y-1.5 flex-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${item.badgeColor}">${escapeHtml(item.badge)}</span>
+                  <span class="text-xs font-semibold text-espresso-600">${escapeHtml(item.time.slice(11, 16))}</span>
+                </div>
+                <div class="text-sm font-bold text-espresso-800">${escapeHtml(item.title)}</div>
+                ${item.tags.length ? `<div class="flex flex-wrap gap-1">${item.tags.map(t => `<span class="text-[11px] bg-oat-50 border border-oat-200 text-espresso-700 px-2 py-0.5 rounded-full">${escapeHtml(t)}</span>`).join("")}</div>` : ""}
+                ${item.note ? `<div class="text-xs text-espresso-600">備忘：${escapeHtml(item.note)}</div>` : ""}
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="openEditModal('${escapeHtml(item.sheetName)}', '${escapeHtml(item.id)}')" title="編輯" class="w-10 h-10 flex items-center justify-center rounded-xl bg-oat-50 hover:bg-rosewarm-50 text-espresso-600 hover:text-rosewarm-600 text-sm btn-press">✏️</button>
+                <button type="button" onclick="deleteRecord('${escapeHtml(item.sheetName)}', '${escapeHtml(item.id)}')" title="刪除" class="w-10 h-10 flex items-center justify-center rounded-xl bg-oat-50 hover:bg-red-50 text-espresso-600 hover:text-red-600 text-sm btn-press">🗑️</button>
+              </div>
             </div>
-            <div class="text-sm font-bold text-espresso-800">${escapeHtml(item.title)}</div>
-            ${item.tags.length ? `<div class="flex flex-wrap gap-1">${item.tags.map(t => `<span class="text-[11px] bg-oat-50 border border-oat-200 text-espresso-700 px-2 py-0.5 rounded-full">${escapeHtml(t)}</span>`).join("")}</div>` : ""}
-            ${item.note ? `<div class="text-xs text-espresso-600">備忘：${escapeHtml(item.note)}</div>` : ""}
-          </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button type="button" onclick="openEditModal('${escapeHtml(item.sheetName)}', '${escapeHtml(item.id)}')" title="編輯" class="p-1.5 rounded-lg bg-oat-50 hover:bg-rosewarm-50 text-espresso-600 hover:text-rosewarm-600 text-xs">✏️</button>
-            <button type="button" onclick="deleteRecord('${escapeHtml(item.sheetName)}', '${escapeHtml(item.id)}')" title="刪除" class="p-1.5 rounded-lg bg-oat-50 hover:bg-red-50 text-espresso-600 hover:text-red-600 text-xs">🗑️</button>
-          </div>
+          `).join("")}
         </div>
       `).join("");
     }
 
-    // ==================== 編輯與刪除 ====================
+    // ==================== 編輯與刪除（編輯彈窗同樣使用 24 小時制） ====================
     function openEditModal(sheetName, recordId) {
       const list = appState.records[sheetName] || [];
       const item = list.find(r => String(r["紀錄ID"]) === String(recordId));
@@ -1375,35 +1485,35 @@
       appState.editingItem = { sheetName, record: { ...item } };
       const container = document.getElementById("editModalFields");
       document.getElementById("editModalTitle").innerText = `✏️ 修改${sheetName}紀錄`;
-      const timeVal = normalizeTimeStr(item["時間"]).replace(" ", "T").slice(0, 16);
+      const itemDate = parseDateSafe(normalizeTimeStr(item["時間"])) || new Date();
 
       if (sheetName === "身材與體態") {
         container.innerHTML = `
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="font-semibold text-espresso-700">體重 (kg)</label>
-              <input type="number" step="0.1" id="ed_weight" value="${escapeHtml(item["體重(kg)"] ?? "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+              <input type="number" step="0.1" id="ed_weight" value="${escapeHtml(item["體重(kg)"] ?? "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2.5" />
             </div>
             <div>
               <label class="font-semibold text-espresso-700">體脂率 (%)</label>
-              <input type="number" step="0.1" id="ed_fat" value="${escapeHtml(item["體脂率(%)"] ?? "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+              <input type="number" step="0.1" id="ed_fat" value="${escapeHtml(item["體脂率(%)"] ?? "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2.5" />
             </div>
             <div>
               <label class="font-semibold text-espresso-700">腰圍 (cm)</label>
-              <input type="number" step="0.1" id="ed_waist" value="${escapeHtml(item["腰圍(cm)"] ?? "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+              <input type="number" step="0.1" id="ed_waist" value="${escapeHtml(item["腰圍(cm)"] ?? "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2.5" />
             </div>
             <div>
               <label class="font-semibold text-espresso-700">臀圍 (cm)</label>
-              <input type="number" step="0.1" id="ed_hip" value="${escapeHtml(item["臀圍(cm)"] ?? "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+              <input type="number" step="0.1" id="ed_hip" value="${escapeHtml(item["臀圍(cm)"] ?? "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2.5" />
             </div>
           </div>
           <div>
-            <label class="font-semibold text-espresso-700">時間</label>
-            <input type="datetime-local" id="ed_time" value="${escapeHtml(timeVal)}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+            <label class="font-semibold text-espresso-700">時間（24 小時制）</label>
+            <div class="mt-1 grid grid-cols-[1fr_auto_auto] gap-1.5 items-center">${build24hPickerHtml("ed_time", itemDate)}</div>
           </div>
           <div>
             <label class="font-semibold text-espresso-700">備註</label>
-            <input type="text" id="ed_note" value="${escapeHtml(item["備註"] || "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+            <input type="text" id="ed_note" value="${escapeHtml(item["備註"] || "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2.5" />
           </div>
         `;
       } else {
@@ -1411,62 +1521,62 @@
         container.innerHTML = isWater ? `
           <div>
             <label class="font-semibold text-espresso-700">飲水量 (ml)</label>
-            <input type="number" step="50" id="ed_water" value="${escapeHtml(item["飲水量(ml)"] || 0)}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+            <input type="number" step="50" id="ed_water" value="${escapeHtml(item["飲水量(ml)"] || 0)}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2.5" />
           </div>
           <div>
-            <label class="font-semibold text-espresso-700">時間</label>
-            <input type="datetime-local" id="ed_time" value="${escapeHtml(timeVal)}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+            <label class="font-semibold text-espresso-700">時間（24 小時制）</label>
+            <div class="mt-1 grid grid-cols-[1fr_auto_auto] gap-1.5 items-center">${build24hPickerHtml("ed_time", itemDate)}</div>
           </div>
           <div>
             <label class="font-semibold text-espresso-700">備註</label>
-            <input type="text" id="ed_note" value="${escapeHtml(item["備註"] || "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+            <input type="text" id="ed_note" value="${escapeHtml(item["備註"] || "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2.5" />
           </div>
         ` : `
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="font-semibold text-espresso-700">睡眠時數 (hr)</label>
-              <input type="number" step="0.5" id="ed_sleep_hr" value="${escapeHtml(item["睡眠時數(hr)"] ?? "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2" />
+              <input type="number" step="0.5" id="ed_sleep_hr" value="${escapeHtml(item["睡眠時數(hr)"] ?? "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2.5" />
             </div>
             <div>
               <label class="font-semibold text-espresso-700">睡眠品質</label>
-              <select id="ed_sleep_q" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2">
+              <select id="ed_sleep_q" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2.5">
                 ${["", "熟睡充飽", "普通", "淺眠易醒", "嚴重不足"].map(v => `<option value="${v}" ${item["睡眠品質"] === v ? "selected" : ""}>${v || "未選擇"}</option>`).join("")}
               </select>
             </div>
             <div>
               <label class="font-semibold text-espresso-700">腰背骨盆痠痛 (1-5)</label>
-              <select id="ed_pain" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2">
+              <select id="ed_pain" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2.5">
                 ${[1, 2, 3, 4, 5].map(v => `<option value="${v}" ${String(item["腰背骨盆痠痛(1-5)"]) === String(v) ? "selected" : ""}>${v} 分</option>`).join("")}
               </select>
             </div>
             <div>
               <label class="font-semibold text-espresso-700">情緒疲勞 (1-5)</label>
-              <select id="ed_mood" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2">
+              <select id="ed_mood" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2.5">
                 ${[1, 2, 3, 4, 5].map(v => `<option value="${v}" ${String(item["情緒疲勞(1-5)"]) === String(v) ? "selected" : ""}>${v} 分</option>`).join("")}
               </select>
             </div>
           </div>
           <div>
             <label class="font-semibold text-espresso-700">產後運動</label>
-            <input type="text" id="ed_exercise" value="${escapeHtml(item["產後運動"] || "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+            <input type="text" id="ed_exercise" value="${escapeHtml(item["產後運動"] || "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2.5" />
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="font-semibold text-espresso-700">補品紀錄</label>
-              <input type="text" id="ed_sup" value="${escapeHtml(item["補品紀錄"] || "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2" />
+              <input type="text" id="ed_sup" value="${escapeHtml(item["補品紀錄"] || "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2.5" />
             </div>
             <div>
               <label class="font-semibold text-espresso-700">飲水量 (ml)</label>
-              <input type="number" step="50" id="ed_water" value="${escapeHtml(item["飲水量(ml)"] || 0)}" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2" />
+              <input type="number" step="50" id="ed_water" value="${escapeHtml(item["飲水量(ml)"] || 0)}" class="mt-1 w-full rounded-xl border border-oat-200 px-2.5 py-2.5" />
             </div>
           </div>
           <div>
-            <label class="font-semibold text-espresso-700">時間</label>
-            <input type="datetime-local" id="ed_time" value="${escapeHtml(timeVal)}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+            <label class="font-semibold text-espresso-700">時間（24 小時制）</label>
+            <div class="mt-1 grid grid-cols-[1fr_auto_auto] gap-1.5 items-center">${build24hPickerHtml("ed_time", itemDate)}</div>
           </div>
           <div>
             <label class="font-semibold text-espresso-700">身體狀況備忘</label>
-            <input type="text" id="ed_note" value="${escapeHtml(item["備註"] || "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2" />
+            <input type="text" id="ed_note" value="${escapeHtml(item["備註"] || "")}" class="mt-1 w-full rounded-xl border border-oat-200 px-3 py-2.5" />
           </div>
         `;
       }
@@ -1492,12 +1602,12 @@
         record["體脂率(%)"] = f ? parseFloat(f) : "";
         record["腰圍(cm)"] = wa ? parseFloat(wa) : "";
         record["臀圍(cm)"] = h ? parseFloat(h) : "";
-        record["時間"] = document.getElementById("ed_time").value.replace("T", " ");
+        record["時間"] = getPickerValue("ed_time");
         record["備註"] = document.getElementById("ed_note").value.trim();
       } else {
         if (record["紀錄類型"] === "飲水打卡") {
           record["飲水量(ml)"] = parseInt(document.getElementById("ed_water").value || "0", 10) || 0;
-          record["時間"] = document.getElementById("ed_time").value.replace("T", " ");
+          record["時間"] = getPickerValue("ed_time");
           record["備註"] = document.getElementById("ed_note").value.trim();
         } else {
           const sh = document.getElementById("ed_sleep_hr").value.trim();
@@ -1508,7 +1618,7 @@
           record["產後運動"] = document.getElementById("ed_exercise").value.trim();
           record["補品紀錄"] = document.getElementById("ed_sup").value.trim();
           record["飲水量(ml)"] = parseInt(document.getElementById("ed_water").value || "0", 10) || 0;
-          record["時間"] = document.getElementById("ed_time").value.replace("T", " ");
+          record["時間"] = getPickerValue("ed_time");
           record["備註"] = document.getElementById("ed_note").value.trim();
         }
       }
@@ -1528,7 +1638,6 @@
       const bodies = getSortedBodyRecords().filter(r => (parseDateSafe(r["時間"]) || new Date()) >= cutoff);
       const recs = getSortedRecoveryRecords().filter(r => (parseDateSafe(r["時間"]) || new Date()) >= cutoff);
 
-      // 1. 體態趨勢（含身高、BMI、近 7 日平均、每週變化與臀圍進度）
       const allBodies = getSortedBodyRecords();
       const allWeightRecs = allBodies.filter(r => r["體重(kg)"] !== "" && r["體重(kg)"] != null);
       const analytics = computeBodyAnalytics(allWeightRecs);
@@ -1548,15 +1657,11 @@
         if (analytics && analytics.weeklyRate !== null) extra.push(`每週約 ${analytics.weeklyRate > 0 ? "+" : ""}${analytics.weeklyRate.toFixed(2)} kg`);
         if (latest["體脂率(%)"]) extra.push(`體脂 ${latest["體脂率(%)"]}%`);
         if (latest["腰圍(cm)"]) extra.push(`腰圍 ${latest["腰圍(cm)"]} cm`);
-        if (hipRecsAll.length >= 2) {
-          extra.push(`臀圍 ${hipRecsAll[hipRecsAll.length - 1]["臀圍(cm)"]}→${hipRecsAll[0]["臀圍(cm)"]} cm`);
-        } else if (hipRecsAll.length === 1) {
-          extra.push(`臀圍 ${hipRecsAll[0]["臀圍(cm)"]} cm`);
-        }
+        if (hipRecsAll.length >= 2) extra.push(`臀圍 ${hipRecsAll[hipRecsAll.length - 1]["臀圍(cm)"]}→${hipRecsAll[0]["臀圍(cm)"]} cm`);
+        else if (hipRecsAll.length === 1) extra.push(`臀圍 ${hipRecsAll[0]["臀圍(cm)"]} cm`);
         bodyLine = `身高 ${appState.heightCm} cm，最新體重 ${latest["體重(kg)"]} kg${diffStr}${targetStr}` + (extra.length ? `；${extra.join("、")}` : "");
       }
 
-      // 2. 睡眠與恢復
       const fullRecs = recs.filter(r => r["紀錄類型"] !== "飲水打卡");
       const sleepVals = fullRecs.map(r => parseFloat(r["睡眠時數(hr)"])).filter(v => !isNaN(v));
       const avgSleep = sleepVals.length ? (sleepVals.reduce((a, b) => a + b, 0) / sleepVals.length).toFixed(1) : "--";
@@ -1567,11 +1672,9 @@
       const moodVals = fullRecs.map(r => parseInt(r["情緒疲勞(1-5)"], 10)).filter(v => !isNaN(v));
       const avgMood = moodVals.length ? (moodVals.reduce((a, b) => a + b, 0) / moodVals.length).toFixed(1) : "--";
 
-      // 3. 運動與補品
       const exerciseLogs = fullRecs.map(r => r["產後運動"]).filter(Boolean);
       const supLogs = fullRecs.map(r => r["補品紀錄"]).filter(Boolean);
 
-      // 4. 飲水按日加總
       const waterByDay = {};
       recs.forEach(r => {
         const day = normalizeTimeStr(r["時間"]).slice(0, 10);
@@ -1581,7 +1684,6 @@
       const waterDays = Object.values(waterByDay);
       const avgWater = waterDays.length ? Math.round(waterDays.reduce((a, b) => a + b, 0) / waterDays.length) : 0;
 
-      // 5. 備忘明細
       const notes = [
         ...fullRecs.filter(r => r["備註"]).map(r => `${normalizeTimeStr(r["時間"]).slice(5, 16)} [作息] ${r["備註"]}`),
         ...bodies.filter(r => r["備註"]).map(r => `${normalizeTimeStr(r["時間"]).slice(5, 16)} [體態] ${r["備註"]}`)
@@ -1673,9 +1775,26 @@
       toastTimer = setTimeout(() => t.classList.add("hidden"), 3000);
     }
 
+    // ==================== 每次打開／切回 App 自動載入當下時間與最新雲端資料 ====================
+    function handleAppResume(forceSync = false) {
+      const elapsed = Date.now() - appState.lastVisibleAt;
+      appState.lastVisibleAt = Date.now();
+      const isFreshReturn = elapsed > 30000 || forceSync;
+      refreshAllPickersToNow(isFreshReturn);
+      if (isFreshReturn && !appState.isMutating) {
+        syncFromCloud(false);
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") handleAppResume(false);
+    });
+    window.addEventListener("pageshow", () => handleAppResume(true));
+    window.addEventListener("focus", () => handleAppResume(false));
+
     window.addEventListener("DOMContentLoaded", () => {
       if (window.lucide && lucide.createIcons) lucide.createIcons();
-      resetAllTimeInputs();
+      initAll24hPickers();
       renderExerciseChips();
       renderSupplementChips();
       setSleepQuality("普通");
@@ -1684,6 +1803,7 @@
       loadLocalCache();
       refreshAllViews();
       syncFromCloud(false);
+      setInterval(() => refreshAllPickersToNow(false), 60000);
     });
   </script>
 </body>
